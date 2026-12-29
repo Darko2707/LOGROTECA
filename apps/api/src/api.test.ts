@@ -43,7 +43,7 @@ describe('Logroteca API', async () => {
 
     const prog = await app.inject({
       method: 'PUT',
-      url: '/me/achievements/ach-re2-5',
+      url: '/me/achievements/ach-re2-NEW_ACHIEVEMENT_1_1',
       headers: { authorization: `Bearer ${token}` },
       payload: { status: 'unlocked' },
     });
@@ -65,7 +65,7 @@ describe('Logroteca API', async () => {
       headers: { authorization: `Bearer ${token}` },
       payload: {
         gameId: 'game-fnv',
-        targetAchievementIds: ['ach-fnv-6'],
+        targetAchievementIds: ['ach-fnv-A01'],
         avoidSpoilers: true,
       },
     });
@@ -194,7 +194,7 @@ describe('Logroteca API', async () => {
     // Marcar manualmente un logro como pendiente (locked)
     await app.inject({
       method: 'PUT',
-      url: '/me/achievements/ach-fnv-2',
+      url: '/me/achievements/ach-fnv-A32',
       headers: { authorization: `Bearer ${token}` },
       payload: { status: 'locked' },
     });
@@ -207,19 +207,66 @@ describe('Logroteca API', async () => {
     });
     assert.equal(linkRes.statusCode, 200);
 
-    // Sincronizar con un logro manual (ach-fnv-2) y uno nuevo (ach-fnv-1)
+    // Sincronizar con un logro manual (A32) y uno nuevo (A31)
     const syncRes = await app.inject({
       method: 'POST',
       url: '/me/steam/sync',
       headers: { authorization: `Bearer ${token}` },
       payload: {
         gameId: 'game-fnv',
-        unlockedApiNames: ['FNV_AIN_T_THAT', 'FNV_RING_A_DING'],
+        unlockedApiNames: ['A31', 'A32'],
       },
     });
     assert.equal(syncRes.statusCode, 200);
     const body = syncRes.json();
     assert.equal(body.importedCount, 1);
     assert.equal(body.discrepancies.length, 1);
+  });
+
+  it('Anexo B: valida conteos reales de logros, ausencia de prefijos de prueba y DLCs sin AppIDs ficticios', async () => {
+    const counts = db
+      .prepare(
+        `SELECT g.steam_app_id, COUNT(a.id) as cnt
+         FROM games g LEFT JOIN achievements a ON a.game_id = g.id
+         GROUP BY g.id`
+      )
+      .all() as Array<{ steam_app_id: number; cnt: number }>;
+
+    const countMap = new Map(counts.map((c) => [c.steam_app_id, c.cnt]));
+    assert.equal(countMap.get(22380), 75);
+    assert.equal(countMap.get(883710), 44);
+    assert.equal(countMap.get(729040), 80);
+    assert.equal(countMap.get(2399830), 32);
+
+    const fakeAchs = db
+      .prepare(
+        `SELECT api_name FROM achievements
+         WHERE api_name LIKE 'FNV_%' OR api_name LIKE 'RE2_%' OR api_name LIKE 'BL_%' OR api_name LIKE 'ARK_%'`
+      )
+      .all();
+    assert.equal(fakeAchs.length, 0);
+
+    const fakeDlcs = db
+      .prepare(
+        `SELECT id, steam_app_id FROM game_dlc
+         WHERE steam_app_id IN (729041, 729042, 729043, 729044, 920560)`
+      )
+      .all();
+    assert.equal(fakeDlcs.length, 0);
+
+    // Verificar rutas sin ciclos en RE2 y ARK
+    for (const gameId of ['game-re2', 'game-ark']) {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/routes/generate',
+        payload: { gameId, save: false },
+      });
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.json().ok, true);
+      assert.ok(
+        res.json().steps.length >= 3,
+        `${gameId} devolvió ${res.json().steps.length} pasos`
+      );
+    }
   });
 });

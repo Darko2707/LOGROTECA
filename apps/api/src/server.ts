@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import {
@@ -1013,15 +1013,19 @@ export async function buildApp(options: BuildAppOptions = {}) {
 
     if (action === 'approve') {
       // Crear nueva versión identificable en guide_versions (RF-20 / CA-14)
-      const latest = db
-        .prepare('SELECT MAX(version_number) as max_v FROM guide_versions WHERE guide_id = ?')
-        .get(contrib.guide_id) as { max_v: number | null };
-      const nextVer = (latest?.max_v ?? 1) + 1;
+      // heredando actividades, fuentes, dependencias y advertencias de la versión previa
+      const prevVer = db
+        .prepare(
+          'SELECT id, version_number FROM guide_versions WHERE guide_id = ? ORDER BY version_number DESC LIMIT 1'
+        )
+        .get(contrib.guide_id) as { id: string; version_number: number } | undefined;
+      const nextVer = (prevVer?.version_number ?? 1) + 1;
+      const newVerId = crypto.randomUUID();
       db.prepare(
         `INSERT INTO guide_versions (id, guide_id, version_number, change_summary, editor_id, reviewed_by, published_at, status)
          VALUES (?, ?, ?, ?, ?, ?, ?, 'published')`
       ).run(
-        crypto.randomUUID(),
+        newVerId,
         contrib.guide_id,
         nextVer,
         `Aportación aprobada: ${reason.trim()}`,
@@ -1029,6 +1033,95 @@ export async function buildApp(options: BuildAppOptions = {}) {
         authUser.id,
         now
       );
+
+      if (prevVer) {
+        const sourceIdMap = new Map<string, string>();
+        const prevSources = db
+          .prepare('SELECT * FROM guide_sources WHERE guide_version_id = ?')
+          .all(prevVer.id) as Array<Record<string, SQLInputValue>>;
+        for (const s of prevSources) {
+          const newSrcId = crypto.randomUUID();
+          sourceIdMap.set(s.id as string, newSrcId);
+          db.prepare(
+            `INSERT INTO guide_sources (id, guide_version_id, url, source_title, author_name, license_note, verified_at, source_type)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+          ).run(newSrcId, newVerId, s.url, s.source_title, s.author_name, s.license_note, s.verified_at, s.source_type);
+        }
+
+        const actIdMap = new Map<string, string>();
+        const prevActs = db
+          .prepare('SELECT * FROM activities WHERE guide_version_id = ?')
+          .all(prevVer.id) as Array<Record<string, SQLInputValue>>;
+        for (const a of prevActs) {
+          const newActId = crypto.randomUUID();
+          actIdMap.set(a.id as string, newActId);
+          db.prepare(
+            `INSERT INTO activities (id, guide_version_id, title, description, sequence_hint, estimated_minutes, spoiler_level, activity_type, difficulty, requires_extra_playthrough, is_repeatable)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          ).run(
+            newActId,
+            newVerId,
+            a.title,
+            a.description,
+            a.sequence_hint,
+            a.estimated_minutes,
+            a.spoiler_level,
+            a.activity_type,
+            a.difficulty,
+            a.requires_extra_playthrough,
+            a.is_repeatable
+          );
+
+          const achs = db
+            .prepare('SELECT achievement_id FROM activity_achievements WHERE activity_id = ?')
+            .all(a.id as string) as Array<{ achievement_id: string }>;
+          for (const aa of achs) {
+            db.prepare('INSERT INTO activity_achievements (activity_id, achievement_id) VALUES (?, ?)').run(
+              newActId,
+              aa.achievement_id
+            );
+          }
+
+          const warns = db
+            .prepare('SELECT * FROM activity_warnings WHERE activity_id = ?')
+            .all(a.id as string) as Array<Record<string, SQLInputValue>>;
+          for (const w of warns) {
+            db.prepare(
+              `INSERT INTO activity_warnings (id, activity_id, warning_type, severity, description, consequence, source_id, confidence, verified_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            ).run(
+              crypto.randomUUID(),
+              newActId,
+              w.warning_type,
+              w.severity,
+              w.description,
+              w.consequence,
+              w.source_id ? sourceIdMap.get(w.source_id as string) ?? null : null,
+              w.confidence,
+              w.verified_at
+            );
+          }
+        }
+
+        const prevDeps = db
+          .prepare(
+            `SELECT d.* FROM activity_dependencies d
+             JOIN activities a ON a.id = d.activity_id
+             WHERE a.guide_version_id = ?`
+          )
+          .all(prevVer.id) as Array<Record<string, SQLInputValue>>;
+        for (const d of prevDeps) {
+          const newActId = actIdMap.get(d.activity_id as string);
+          const newPrereqId = actIdMap.get(d.prerequisite_activity_id as string);
+          if (newActId && newPrereqId) {
+            db.prepare(
+              `INSERT INTO activity_dependencies (activity_id, prerequisite_activity_id, dependency_type, rationale)
+               VALUES (?, ?, ?, ?)`
+            ).run(newActId, newPrereqId, d.dependency_type, d.rationale);
+          }
+        }
+      }
+
       db.prepare('UPDATE guides SET updated_at = ? WHERE id = ?').run(now, contrib.guide_id);
     }
 

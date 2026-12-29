@@ -57,12 +57,16 @@ export function initSchema(db: DatabaseSync): void {
       catalog_status TEXT NOT NULL DEFAULT 'published'
     );
 
+    -- Decisión 14.2: los DLCs integrados en ediciones base (p. ej. Borderlands GOTY Enhanced)
+    -- o actualizaciones gratuitas (p. ej. The Ghost Survivors) se modelan aquí con
+    -- steam_app_id = NULL e is_included_in_base = 1, nunca como juegos separados en games.
     CREATE TABLE IF NOT EXISTS game_dlc (
       id TEXT PRIMARY KEY,
       game_id TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
       steam_app_id INTEGER,
       title TEXT NOT NULL,
-      is_required INTEGER NOT NULL DEFAULT 0
+      is_required INTEGER NOT NULL DEFAULT 0,
+      is_included_in_base INTEGER NOT NULL DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS achievements (

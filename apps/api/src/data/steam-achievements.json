@@ -1,0 +1,1416 @@
+{
+  "game-fnv": {
+    "steamAppId": 22380,
+    "source": "ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002",
+    "syncedAt": "2026-12-29",
+    "achievements": [
+      {
+        "apiName": "A31",
+        "title": "Logro A31",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A32",
+        "title": "Logro A32",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A04",
+        "title": "Logro A04",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A01",
+        "title": "Logro A01",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A42",
+        "title": "Logro A42",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A06",
+        "title": "Logro A06",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A33",
+        "title": "Logro A33",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A18",
+        "title": "Logro A18",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A14",
+        "title": "Logro A14",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A11",
+        "title": "Logro A11",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A08",
+        "title": "Logro A08",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A15",
+        "title": "Logro A15",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A48",
+        "title": "Logro A48",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A02",
+        "title": "Logro A02",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A47",
+        "title": "Logro A47",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A49",
+        "title": "Logro A49",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A21",
+        "title": "Logro A21",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A27",
+        "title": "Logro A27",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A12",
+        "title": "Logro A12",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A03",
+        "title": "Logro A03",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A59",
+        "title": "Logro A59",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A71",
+        "title": "Logro A71",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A25",
+        "title": "Logro A25",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A09",
+        "title": "Logro A09",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A60",
+        "title": "Logro A60",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A65",
+        "title": "Logro A65",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A61",
+        "title": "Logro A61",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A57",
+        "title": "Logro A57",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A72",
+        "title": "Logro A72",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A51",
+        "title": "Logro A51",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A46",
+        "title": "Logro A46",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A64",
+        "title": "Logro A64",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A63",
+        "title": "Logro A63",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A62",
+        "title": "Logro A62",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A55",
+        "title": "Logro A55",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A44",
+        "title": "Logro A44",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A16",
+        "title": "Logro A16",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A58",
+        "title": "Logro A58",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A53",
+        "title": "Logro A53",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A17",
+        "title": "Logro A17",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A67",
+        "title": "Logro A67",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A19",
+        "title": "Logro A19",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A37",
+        "title": "Logro A37",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A68",
+        "title": "Logro A68",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A43",
+        "title": "Logro A43",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A41",
+        "title": "Logro A41",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A13",
+        "title": "Logro A13",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A52",
+        "title": "Logro A52",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A26",
+        "title": "Logro A26",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A35",
+        "title": "Logro A35",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A07",
+        "title": "Logro A07",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A23",
+        "title": "Logro A23",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A40",
+        "title": "Logro A40",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A05",
+        "title": "Logro A05",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A54",
+        "title": "Logro A54",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A29",
+        "title": "Logro A29",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A50",
+        "title": "Logro A50",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A34",
+        "title": "Logro A34",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A56",
+        "title": "Logro A56",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A38",
+        "title": "Logro A38",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A69",
+        "title": "Logro A69",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A24",
+        "title": "Logro A24",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A30",
+        "title": "Logro A30",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A66",
+        "title": "Logro A66",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A10",
+        "title": "Logro A10",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A45",
+        "title": "Logro A45",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A36",
+        "title": "Logro A36",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A39",
+        "title": "Logro A39",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A22",
+        "title": "Logro A22",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A70",
+        "title": "Logro A70",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A73",
+        "title": "Logro A73",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A74",
+        "title": "Logro A74",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A20",
+        "title": "Logro A20",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A28",
+        "title": "Logro A28",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "A75",
+        "title": "Logro A75",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      }
+    ]
+  },
+  "game-re2": {
+    "steamAppId": 883710,
+    "source": "ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002",
+    "syncedAt": "2026-12-29",
+    "achievements": [
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_1",
+        "title": "Logro NEW_ACHIEVEMENT_1_1",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_10",
+        "title": "Logro NEW_ACHIEVEMENT_1_10",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_14",
+        "title": "Logro NEW_ACHIEVEMENT_1_14",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_11",
+        "title": "Logro NEW_ACHIEVEMENT_1_11",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_15",
+        "title": "Logro NEW_ACHIEVEMENT_1_15",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_18",
+        "title": "Logro NEW_ACHIEVEMENT_1_18",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_12",
+        "title": "Logro NEW_ACHIEVEMENT_1_12",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_17",
+        "title": "Logro NEW_ACHIEVEMENT_1_17",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_2",
+        "title": "Logro NEW_ACHIEVEMENT_1_2",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_16",
+        "title": "Logro NEW_ACHIEVEMENT_1_16",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_3",
+        "title": "Logro NEW_ACHIEVEMENT_1_3",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_13",
+        "title": "Logro NEW_ACHIEVEMENT_1_13",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_19",
+        "title": "Logro NEW_ACHIEVEMENT_1_19",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_6",
+        "title": "Logro NEW_ACHIEVEMENT_1_6",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_23",
+        "title": "Logro NEW_ACHIEVEMENT_1_23",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_22",
+        "title": "Logro NEW_ACHIEVEMENT_1_22",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_4",
+        "title": "Logro NEW_ACHIEVEMENT_1_4",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_21",
+        "title": "Logro NEW_ACHIEVEMENT_1_21",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_7",
+        "title": "Logro NEW_ACHIEVEMENT_1_7",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_44",
+        "title": "Logro NEW_ACHIEVEMENT_1_44",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_26",
+        "title": "Logro NEW_ACHIEVEMENT_1_26",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_33",
+        "title": "Logro NEW_ACHIEVEMENT_1_33",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_5",
+        "title": "Logro NEW_ACHIEVEMENT_1_5",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_8",
+        "title": "Logro NEW_ACHIEVEMENT_1_8",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_30",
+        "title": "Logro NEW_ACHIEVEMENT_1_30",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_20",
+        "title": "Logro NEW_ACHIEVEMENT_1_20",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_9",
+        "title": "Logro NEW_ACHIEVEMENT_1_9",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_24",
+        "title": "Logro NEW_ACHIEVEMENT_1_24",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_29",
+        "title": "Logro NEW_ACHIEVEMENT_1_29",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_25",
+        "title": "Logro NEW_ACHIEVEMENT_1_25",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_36",
+        "title": "Logro NEW_ACHIEVEMENT_1_36",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_34",
+        "title": "Logro NEW_ACHIEVEMENT_1_34",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_35",
+        "title": "Logro NEW_ACHIEVEMENT_1_35",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_41",
+        "title": "Logro NEW_ACHIEVEMENT_1_41",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_38",
+        "title": "Logro NEW_ACHIEVEMENT_1_38",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_37",
+        "title": "Logro NEW_ACHIEVEMENT_1_37",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_40",
+        "title": "Logro NEW_ACHIEVEMENT_1_40",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_28",
+        "title": "Logro NEW_ACHIEVEMENT_1_28",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_27",
+        "title": "Logro NEW_ACHIEVEMENT_1_27",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_42",
+        "title": "Logro NEW_ACHIEVEMENT_1_42",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_32",
+        "title": "Logro NEW_ACHIEVEMENT_1_32",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_39",
+        "title": "Logro NEW_ACHIEVEMENT_1_39",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_31",
+        "title": "Logro NEW_ACHIEVEMENT_1_31",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_1_43",
+        "title": "Logro NEW_ACHIEVEMENT_1_43",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      }
+    ]
+  },
+  "game-bl1": {
+    "steamAppId": 729040,
+    "source": "ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002",
+    "syncedAt": "2026-12-29",
+    "achievements": [
+      {
+        "apiName": "Achievement_1",
+        "title": "Logro Achievement_1",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_14",
+        "title": "Logro Achievement_14",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_19",
+        "title": "Logro Achievement_19",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_15",
+        "title": "Logro Achievement_15",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_20",
+        "title": "Logro Achievement_20",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_43",
+        "title": "Logro Achievement_43",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_44",
+        "title": "Logro Achievement_44",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_29",
+        "title": "Logro Achievement_29",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_13",
+        "title": "Logro Achievement_13",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_21",
+        "title": "Logro Achievement_21",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_31",
+        "title": "Logro Achievement_31",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_45",
+        "title": "Logro Achievement_45",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_16",
+        "title": "Logro Achievement_16",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_28",
+        "title": "Logro Achievement_28",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_7",
+        "title": "Logro Achievement_7",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_3",
+        "title": "Logro Achievement_3",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_23",
+        "title": "Logro Achievement_23",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_38",
+        "title": "Logro Achievement_38",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_42",
+        "title": "Logro Achievement_42",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_17",
+        "title": "Logro Achievement_17",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_24",
+        "title": "Logro Achievement_24",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_30",
+        "title": "Logro Achievement_30",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_8",
+        "title": "Logro Achievement_8",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_34",
+        "title": "Logro Achievement_34",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_35",
+        "title": "Logro Achievement_35",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_6",
+        "title": "Logro Achievement_6",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_22",
+        "title": "Logro Achievement_22",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_10",
+        "title": "Logro Achievement_10",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_41",
+        "title": "Logro Achievement_41",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_2",
+        "title": "Logro Achievement_2",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_25",
+        "title": "Logro Achievement_25",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_26",
+        "title": "Logro Achievement_26",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_9",
+        "title": "Logro Achievement_9",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_47",
+        "title": "Logro Achievement_47",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_11",
+        "title": "Logro Achievement_11",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_36",
+        "title": "Logro Achievement_36",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_18",
+        "title": "Logro Achievement_18",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_50",
+        "title": "Logro Achievement_50",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_51",
+        "title": "Logro Achievement_51",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_61",
+        "title": "Logro Achievement_61",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_48",
+        "title": "Logro Achievement_48",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_46",
+        "title": "Logro Achievement_46",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_52",
+        "title": "Logro Achievement_52",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_4",
+        "title": "Logro Achievement_4",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_54",
+        "title": "Logro Achievement_54",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_53",
+        "title": "Logro Achievement_53",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_37",
+        "title": "Logro Achievement_37",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_62",
+        "title": "Logro Achievement_62",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_33",
+        "title": "Logro Achievement_33",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_63",
+        "title": "Logro Achievement_63",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_49",
+        "title": "Logro Achievement_49",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_74",
+        "title": "Logro Achievement_74",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_73",
+        "title": "Logro Achievement_73",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_72",
+        "title": "Logro Achievement_72",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_40",
+        "title": "Logro Achievement_40",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_75",
+        "title": "Logro Achievement_75",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_27",
+        "title": "Logro Achievement_27",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_5",
+        "title": "Logro Achievement_5",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_67",
+        "title": "Logro Achievement_67",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_66",
+        "title": "Logro Achievement_66",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_68",
+        "title": "Logro Achievement_68",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_79",
+        "title": "Logro Achievement_79",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_56",
+        "title": "Logro Achievement_56",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_55",
+        "title": "Logro Achievement_55",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_76",
+        "title": "Logro Achievement_76",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_39",
+        "title": "Logro Achievement_39",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_12",
+        "title": "Logro Achievement_12",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_64",
+        "title": "Logro Achievement_64",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_32",
+        "title": "Logro Achievement_32",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_65",
+        "title": "Logro Achievement_65",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_70",
+        "title": "Logro Achievement_70",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_71",
+        "title": "Logro Achievement_71",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_69",
+        "title": "Logro Achievement_69",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_59",
+        "title": "Logro Achievement_59",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_80",
+        "title": "Logro Achievement_80",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_77",
+        "title": "Logro Achievement_77",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_78",
+        "title": "Logro Achievement_78",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_58",
+        "title": "Logro Achievement_58",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_57",
+        "title": "Logro Achievement_57",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "Achievement_60",
+        "title": "Logro Achievement_60",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      }
+    ]
+  },
+  "game-ark": {
+    "steamAppId": 2399830,
+    "source": "ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002",
+    "syncedAt": "2026-12-29",
+    "achievements": [
+      {
+        "apiName": "ACHIEVEMENT_9",
+        "title": "Logro ACHIEVEMENT_9",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_10",
+        "title": "Logro ACHIEVEMENT_10",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_8",
+        "title": "Logro ACHIEVEMENT_8",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_13",
+        "title": "Logro ACHIEVEMENT_13",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_15",
+        "title": "Logro ACHIEVEMENT_15",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_14",
+        "title": "Logro ACHIEVEMENT_14",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_17",
+        "title": "Logro ACHIEVEMENT_17",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_16",
+        "title": "Logro ACHIEVEMENT_16",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_12",
+        "title": "Logro ACHIEVEMENT_12",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_2",
+        "title": "Logro ACHIEVEMENT_2",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_22",
+        "title": "Logro ACHIEVEMENT_22",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_5",
+        "title": "Logro ACHIEVEMENT_5",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_6",
+        "title": "Logro ACHIEVEMENT_6",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_7",
+        "title": "Logro ACHIEVEMENT_7",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_23",
+        "title": "Logro ACHIEVEMENT_23",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_21",
+        "title": "Logro ACHIEVEMENT_21",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_18",
+        "title": "Logro ACHIEVEMENT_18",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_24",
+        "title": "Logro ACHIEVEMENT_24",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_25",
+        "title": "Logro ACHIEVEMENT_25",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_26",
+        "title": "Logro ACHIEVEMENT_26",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_27",
+        "title": "Logro ACHIEVEMENT_27",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_28",
+        "title": "Logro ACHIEVEMENT_28",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_29",
+        "title": "Logro ACHIEVEMENT_29",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_30",
+        "title": "Logro ACHIEVEMENT_30",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_1",
+        "title": "Logro ACHIEVEMENT_1",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_33",
+        "title": "Logro ACHIEVEMENT_33",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "NEW_ACHIEVEMENT_4",
+        "title": "Logro NEW_ACHIEVEMENT_4",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_31",
+        "title": "Logro ACHIEVEMENT_31",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_19",
+        "title": "Logro ACHIEVEMENT_19",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_11",
+        "title": "Logro ACHIEVEMENT_11",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_20",
+        "title": "Logro ACHIEVEMENT_20",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      },
+      {
+        "apiName": "ACHIEVEMENT_32",
+        "title": "Logro ACHIEVEMENT_32",
+        "description": "Pendiente de sincronizar descripción con STEAM_WEB_API_KEY (GetSchemaForGame).",
+        "hidden": 0
+      }
+    ]
+  }
+}
