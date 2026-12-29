@@ -1,0 +1,225 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { createDatabase } from './db.ts';
+import { buildApp } from './server.ts';
+
+describe('Logroteca API', async () => {
+  const db = createDatabase(':memory:');
+  const app = await buildApp({ db });
+
+  it('CA-01: visitante busca un juego piloto en el catálogo', async () => {
+    const res = await app.inject({ method: 'GET', url: '/games?q=Fallout' });
+    assert.equal(res.statusCode, 200);
+    const body = res.json();
+    assert.equal(body.games.length, 1);
+    assert.equal(body.games[0].title, 'Fallout: New Vegas');
+  });
+
+  it('CA-02 y CA-04: usuario se registra, añade juego sin duplicar y marca progreso manual', async () => {
+    const reg = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: { username: 'Tester', email: 'tester@logroteca.dev', password: 'Password123!' },
+    });
+    assert.equal(reg.statusCode, 201);
+    const { token } = reg.json();
+
+    const add1 = await app.inject({
+      method: 'POST',
+      url: '/me/library/game-re2',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { status: 'playing' },
+    });
+    assert.equal(add1.statusCode, 201);
+
+    const add2 = await app.inject({
+      method: 'POST',
+      url: '/me/library/game-re2',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { status: 'playing' },
+    });
+    assert.equal(add2.statusCode, 200);
+    assert.equal(add2.json().deduplicated, true);
+
+    const prog = await app.inject({
+      method: 'PUT',
+      url: '/me/achievements/ach-re2-5',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { status: 'unlocked' },
+    });
+    assert.equal(prog.statusCode, 200);
+    assert.equal(prog.json().source, 'manual');
+  });
+
+  it('CA-10 y CA-12: genera ruta personalizada y actualiza estado de paso', async () => {
+    const login = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: 'jugador@logroteca.dev', password: 'Logroteca2026!' },
+    });
+    const { token } = login.json();
+
+    const routeRes = await app.inject({
+      method: 'POST',
+      url: '/routes/generate',
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        gameId: 'game-fnv',
+        targetAchievementIds: ['ach-fnv-6'],
+        avoidSpoilers: true,
+      },
+    });
+    assert.equal(routeRes.statusCode, 200);
+    const routeBody = routeRes.json();
+    assert.equal(routeBody.ok, true);
+    assert.ok(routeBody.savedRouteId);
+    assert.ok(routeBody.steps.length >= 3);
+
+    const detail = await app.inject({
+      method: 'GET',
+      url: `/me/routes/${routeBody.savedRouteId}`,
+      headers: { authorization: `Bearer ${token}` },
+    });
+    assert.equal(detail.statusCode, 200);
+    const firstStepId = detail.json().steps[0].id;
+
+    const patch = await app.inject({
+      method: 'PATCH',
+      url: `/me/routes/${routeBody.savedRouteId}/steps/${firstStepId}`,
+      headers: { authorization: `Bearer ${token}` },
+      payload: { status: 'completed' },
+    });
+    assert.equal(patch.statusCode, 200);
+    assert.equal(patch.json().status, 'completed');
+  });
+
+  it('CA-13 y CA-14: aporte comunitario queda pendiente y moderador lo aprueba', async () => {
+    const collabLogin = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: 'colaborador@logroteca.dev', password: 'Colaborador2026!' },
+    });
+    const collabToken = collabLogin.json().token;
+
+    const contribRes = await app.inject({
+      method: 'POST',
+      url: '/contributions',
+      headers: { authorization: `Bearer ${collabToken}` },
+      payload: {
+        guideId: 'guide-re2-1',
+        contributionType: 'correction',
+        proposedContent: { note: 'Agregar recordatorio de Mr. Raccoon en el autobús.' },
+      },
+    });
+    assert.equal(contribRes.statusCode, 201);
+    assert.equal(contribRes.json().status, 'pending');
+    const contribId = contribRes.json().id;
+
+    const modLogin = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: 'moderador@logroteca.dev', password: 'Moderador2026!' },
+    });
+    const modToken = modLogin.json().token;
+
+    const modRes = await app.inject({
+      method: 'POST',
+      url: `/contributions/${contribId}/moderate`,
+      headers: { authorization: `Bearer ${modToken}` },
+      payload: { action: 'approve', reason: 'Verificado con captura de ubicación.' },
+    });
+    assert.equal(modRes.statusCode, 200);
+    assert.equal(modRes.json().status, 'approved');
+  });
+
+  it('RNF-03: respeta permisos por rol y aislamiento de recursos privados', async () => {
+    const playerLogin = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: 'jugador@logroteca.dev', password: 'Logroteca2026!' },
+    });
+    const playerToken = playerLogin.json().token;
+
+    const collabLogin = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: 'colaborador@logroteca.dev', password: 'Colaborador2026!' },
+    });
+    const collabToken = collabLogin.json().token;
+
+    // Sin token -> 401
+    const unauth = await app.inject({ method: 'GET', url: '/me/library' });
+    assert.equal(unauth.statusCode, 401);
+
+    // Jugador y colaborador no pueden moderar ni ver reportes -> 403
+    const forbiddenMod = await app.inject({
+      method: 'POST',
+      url: '/contributions/contrib-demo-1/moderate',
+      headers: { authorization: `Bearer ${collabToken}` },
+      payload: { action: 'approve', reason: 'Intento sin rol' },
+    });
+    assert.equal(forbiddenMod.statusCode, 403);
+
+    const forbiddenReports = await app.inject({
+      method: 'GET',
+      url: '/reports',
+      headers: { authorization: `Bearer ${playerToken}` },
+    });
+    assert.equal(forbiddenReports.statusCode, 403);
+
+    // Aislamiento: colaborador no puede ver rutas del jugador demo
+    const routesRes = await app.inject({
+      method: 'GET',
+      url: '/me/routes',
+      headers: { authorization: `Bearer ${playerToken}` },
+    });
+    const routeId = routesRes.json().routes[0].id;
+
+    const otherRoute = await app.inject({
+      method: 'GET',
+      url: `/me/routes/${routeId}`,
+      headers: { authorization: `Bearer ${collabToken}` },
+    });
+    assert.equal(otherRoute.statusCode, 404);
+  });
+
+  it('RN-04: vinculación Steam y sincronización sin sobrescribir progreso manual', async () => {
+    const reg = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: { username: 'SteamTester', email: 'steamtest@logroteca.dev', password: 'Password123!' },
+    });
+    const { token } = reg.json();
+
+    // Marcar manualmente un logro como pendiente (locked)
+    await app.inject({
+      method: 'PUT',
+      url: '/me/achievements/ach-fnv-2',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { status: 'locked' },
+    });
+
+    const linkRes = await app.inject({
+      method: 'POST',
+      url: '/me/steam/link',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { steamId: '76561198000000001' },
+    });
+    assert.equal(linkRes.statusCode, 200);
+
+    // Sincronizar con un logro manual (ach-fnv-2) y uno nuevo (ach-fnv-1)
+    const syncRes = await app.inject({
+      method: 'POST',
+      url: '/me/steam/sync',
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        gameId: 'game-fnv',
+        unlockedApiNames: ['FNV_AIN_T_THAT', 'FNV_RING_A_DING'],
+      },
+    });
+    assert.equal(syncRes.statusCode, 200);
+    const body = syncRes.json();
+    assert.equal(body.importedCount, 1);
+    assert.equal(body.discrepancies.length, 1);
+  });
+});

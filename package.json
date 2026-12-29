@@ -1,0 +1,16 @@
+{
+  "name": "logroteca",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Logroteca - Plataforma de planificación de completismo y rutas de logros para videojuegos de Steam",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=apps/api",
+    "dev:web": "npm run dev --workspace=apps/web",
+    "build": "npm run build --workspace=packages/route-engine && npm run build --workspace=apps/api && npm run build --workspace=apps/web",
+    "test": "npm run test --workspace=packages/route-engine && npm run test --workspace=apps/api"
+  }
+}

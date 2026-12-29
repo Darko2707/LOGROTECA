@@ -1,0 +1,572 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import {
+  AlertTriangle,
+  BookmarkPlus,
+  CheckCircle2,
+  Circle,
+  Eye,
+  Flag,
+  MessageSquarePlus,
+  Route,
+  Sliders,
+  StickyNote,
+  Trophy,
+} from 'lucide-react';
+import { apiFetch } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
+
+interface Achievement {
+  id: string;
+  api_name: string;
+  title: string;
+  description: string;
+  hidden: number;
+  userStatus: 'locked' | 'unlocked';
+  source: 'manual' | 'steam';
+}
+
+interface ActivityWarning {
+  id: string;
+  warning_type: string;
+  severity: string;
+  description: string;
+  consequence?: string;
+  source_title?: string;
+  source_url?: string;
+}
+
+interface Activity {
+  id: string;
+  title: string;
+  description: string;
+  sequence_hint: number;
+  estimated_minutes: number;
+  spoiler_level: 'none' | 'mild' | 'major';
+  activity_type: string;
+  achievements: Array<{ id: string; title: string }>;
+  warnings: ActivityWarning[];
+}
+
+interface GuideDetail {
+  guide: { id: string; title: string; language: string; game_version: string; creator_name: string };
+  version: { id: string; version_number: number; change_summary: string; published_at: string };
+  sources: Array<{ id: string; source_title: string; url: string; author_name: string; verified_at: string }>;
+  activities: Activity[];
+}
+
+interface GeneratedRoute {
+  ok: boolean;
+  savedRouteId: string | null;
+  steps: Array<{
+    stepOrder: number;
+    activity: { id: string; title: string; estimatedMinutes: number; spoilerLevel: string };
+    rationale: string;
+    warnings: Array<{ id: string; warningType: string; description: string; consequence?: string }>;
+    stepCost: number;
+  }>;
+  cost: {
+    totalMinutes: number;
+    extraPlaythroughs: number;
+    spoilerExposureScore: number;
+    totalCost: number;
+  };
+  tradeoffs: string[];
+}
+
+export default function GameDetailPage() {
+  const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const { user, token, spoilerMode } = useAuth();
+
+  const [tab, setTab] = useState<'achievements' | 'guide' | 'route' | 'notes' | 'contribute'>('achievements');
+  const [data, setData] = useState<{
+    game: { id: string; title: string; description: string; cover_url: string; steam_app_id: number; platform: string };
+    dlcs: Array<{ id: string; title: string; is_required: number }>;
+    achievements: Achievement[];
+    guides: Array<{ id: string; title: string }>;
+    library: { inLibrary: boolean; status: string | null };
+  } | null>(null);
+  const [guideDetail, setGuideDetail] = useState<GuideDetail | null>(null);
+  const [revealedSpoilers, setRevealedSpoilers] = useState<Record<string, boolean>>({});
+  const [selectedTargets, setSelectedTargets] = useState<string[]>([]);
+
+  // Pesos del optimizador
+  const [weights, setWeights] = useState({ time: 1, playthroughs: 30, repetition: 10, spoilers: 20, difficulty: 5 });
+  const [routeResult, setRouteResult] = useState<GeneratedRoute | null>(null);
+  const [generating, setGenerating] = useState(false);
+
+  // Notas y aportes
+  const [notes, setNotes] = useState<Array<{ id: string; content: string; created_at: string }>>([]);
+  const [noteInput, setNoteInput] = useState('');
+  const [contribType, setContribType] = useState<'correction' | 'warning' | 'source'>('correction');
+  const [contribText, setContribText] = useState('');
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+
+  const loadGame = useCallback(async () => {
+    const res = await apiFetch<typeof data>(`/games/${params.id}`, { token });
+    setData(res);
+    if (res && res.guides.length > 0) {
+      const gd = await apiFetch<GuideDetail>(`/guides/${res.guides[0].id}`);
+      setGuideDetail(gd);
+    }
+    if (token) {
+      const n = await apiFetch<{ notes: typeof notes }>(`/me/notes?gameId=${params.id}`, { token });
+      setNotes(n.notes);
+    }
+  }, [params.id, token]);
+
+  useEffect(() => {
+    loadGame().catch(() => {});
+  }, [loadGame]);
+
+  const toggleLibrary = async () => {
+    if (!token) return router.push('/account');
+    await apiFetch(`/me/library/${params.id}`, {
+      method: 'POST',
+      token,
+      body: { status: 'playing' },
+    });
+    setStatusMsg('Juego añadido a tu biblioteca personal.');
+    await loadGame();
+  };
+
+  const toggleAchievement = async (ach: Achievement) => {
+    if (!token) return router.push('/account');
+    const nextStatus = ach.userStatus === 'unlocked' ? 'locked' : 'unlocked';
+    await apiFetch(`/me/achievements/${ach.id}`, {
+      method: 'PUT',
+      token,
+      body: { status: nextStatus },
+    });
+    await loadGame();
+  };
+
+  const toggleTarget = (achId: string) => {
+    setSelectedTargets((prev) =>
+      prev.includes(achId) ? prev.filter((id) => id !== achId) : [...prev, achId]
+    );
+  };
+
+  const handleGenerateRoute = async () => {
+    setGenerating(true);
+    setStatusMsg(null);
+    try {
+      const res = await apiFetch<GeneratedRoute>('/routes/generate', {
+        method: 'POST',
+        token,
+        body: {
+          gameId: params.id,
+          guideId: data?.guides[0]?.id,
+          targetAchievementIds: selectedTargets,
+          weights,
+          avoidSpoilers: spoilerMode !== 'show',
+          save: Boolean(token),
+        },
+      });
+      setRouteResult(res);
+      if (res.savedRouteId) {
+        setStatusMsg('Ruta generada y guardada en "Mis Rutas".');
+      }
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Error generando ruta');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleAddNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || !noteInput.trim()) return;
+    await apiFetch('/me/notes', {
+      method: 'POST',
+      token,
+      body: { gameId: params.id, content: noteInput },
+    });
+    setNoteInput('');
+    await loadGame();
+  };
+
+  const handleSubmitContribution = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || !data?.guides[0] || !contribText.trim()) return;
+    await apiFetch('/contributions', {
+      method: 'POST',
+      token,
+      body: {
+        guideId: data.guides[0].id,
+        contributionType: contribType,
+        proposedContent: { description: contribText.trim() },
+      },
+    });
+    setContribText('');
+    setStatusMsg('Aportación enviada. Quedó en estado "Pendiente de revisión" por un moderador.');
+  };
+
+  const handleReportGuide = async () => {
+    if (!token || !data?.guides[0]) return router.push('/account');
+    const reason = window.prompt('Describe brevemente el error, enlace roto o problema:');
+    if (!reason?.trim()) return;
+    await apiFetch('/reports', {
+      method: 'POST',
+      token,
+      body: { targetType: 'guide', targetId: data.guides[0].id, reason },
+    });
+    setStatusMsg('Reporte enviado al equipo de moderación.');
+  };
+
+  if (!data) {
+    return <p className="muted">Cargando ficha del juego...</p>;
+  }
+
+  const unlockedCount = data.achievements.filter((a) => a.userStatus === 'unlocked').length;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <div className="card" style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 340px) 1fr', gap: '1.5rem', alignItems: 'center' }}>
+        <img
+          src={data.game.cover_url}
+          alt={data.game.title}
+          style={{ width: '100%', borderRadius: 10, objectFit: 'cover' }}
+        />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span className="badge">Steam AppID {data.game.steam_app_id}</span>
+            <span className="badge badge-info">{data.game.platform}</span>
+            {data.library.inLibrary && <span className="badge badge-success">En tu biblioteca ({data.library.status})</span>}
+          </div>
+          <h1 style={{ fontSize: '1.85rem', fontWeight: 800 }}>{data.game.title}</h1>
+          <p className="muted">{data.game.description}</p>
+
+          {data.dlcs.length > 0 && (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span className="muted" style={{ fontSize: '0.82rem' }}>DLC:</span>
+              {data.dlcs.map((d) => (
+                <span key={d.id} className="badge">
+                  {d.title} {d.is_required ? '(Requerido 100%)' : '(Opcional)'}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: 4 }}>
+            <button type="button" className="btn btn-primary" onClick={toggleLibrary}>
+              <BookmarkPlus size={16} />
+              {data.library.inLibrary ? 'Actualizar en biblioteca' : 'Añadir a biblioteca'}
+            </button>
+            <button type="button" className="btn" onClick={() => setTab('route')}>
+              <Route size={16} /> Planificar ruta ({selectedTargets.length || 'todos'})
+            </button>
+            {data.guides[0] && (
+              <button type="button" className="btn" onClick={handleReportGuide}>
+                <Flag size={15} /> Reportar error
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {statusMsg && (
+        <div className="card" style={{ borderColor: 'var(--accent)', background: 'rgba(56, 189, 248, 0.08)' }}>
+          {statusMsg}
+        </div>
+      )}
+
+      <div className="tabs">
+        <button type="button" className={`btn ${tab === 'achievements' ? 'btn-primary' : ''}`} onClick={() => setTab('achievements')}>
+          <Trophy size={15} /> Logros ({unlockedCount}/{data.achievements.length})
+        </button>
+        <button type="button" className={`btn ${tab === 'guide' ? 'btn-primary' : ''}`} onClick={() => setTab('guide')}>
+          Guía y Advertencias
+        </button>
+        <button type="button" className={`btn ${tab === 'route' ? 'btn-primary' : ''}`} onClick={() => setTab('route')}>
+          <Sliders size={15} /> Motor de Rutas
+        </button>
+        <button type="button" className={`btn ${tab === 'notes' ? 'btn-primary' : ''}`} onClick={() => setTab('notes')}>
+          <StickyNote size={15} /> Notas ({notes.length})
+        </button>
+        <button type="button" className={`btn ${tab === 'contribute' ? 'btn-primary' : ''}`} onClick={() => setTab('contribute')}>
+          <MessageSquarePlus size={15} /> Aportar
+        </button>
+      </div>
+
+      {tab === 'achievements' && (
+        <div className="grid" style={{ gap: '0.75rem' }}>
+          <p className="muted" style={{ fontSize: '0.88rem' }}>
+            Marca manualmente tus logros desbloqueados o selecciona los logros objetivo para generar una ruta personalizada.
+          </p>
+          {data.achievements.map((ach) => {
+            const isHiddenSpoiler = ach.hidden === 1 && spoilerMode === 'hide' && !revealedSpoilers[ach.id];
+            return (
+              <div
+                key={ach.id}
+                className="card"
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flex: 1 }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ padding: '0.4rem' }}
+                    onClick={() => toggleAchievement(ach)}
+                    title="Marcar desbloqueado/pendiente"
+                  >
+                    {ach.userStatus === 'unlocked' ? (
+                      <CheckCircle2 size={20} color="#22c55e" />
+                    ) : (
+                      <Circle size={20} color="#94a3b8" />
+                    )}
+                  </button>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <strong>{ach.title}</strong>
+                      <span className="badge">{ach.api_name}</span>
+                      <span className={`badge ${ach.source === 'steam' ? 'badge-info' : ''}`}>
+                        Origen: {ach.source === 'steam' ? 'Steam' : 'Manual'}
+                      </span>
+                    </div>
+                    <p className="muted" style={{ fontSize: '0.86rem' }}>
+                      {isHiddenSpoiler ? 'Logro oculto (protegido por tu filtro de spoilers).' : ach.description}
+                    </p>
+                  </div>
+                </div>
+
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={selectedTargets.includes(ach.id)}
+                    onChange={() => toggleTarget(ach.id)}
+                  />
+                  Incluir en ruta
+                </label>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {tab === 'guide' && guideDetail && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+              <div>
+                <h2 style={{ fontSize: '1.2rem', fontWeight: 700 }}>{guideDetail.guide.title}</h2>
+                <p className="muted" style={{ fontSize: '0.86rem' }}>
+                  Versión v{guideDetail.version.version_number} · Juego: {guideDetail.guide.game_version} · Autor: {guideDetail.guide.creator_name}
+                </p>
+              </div>
+              <span className="badge badge-success">Guía moderada y publicada</span>
+            </div>
+            {guideDetail.sources.length > 0 && (
+              <div style={{ marginTop: '0.75rem', fontSize: '0.84rem' }} className="muted">
+                Fuentes verificadas:{' '}
+                {guideDetail.sources.map((s) => (
+                  <a key={s.id} href={s.url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', marginRight: 10 }}>
+                    {s.source_title}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {guideDetail.activities.map((act) => {
+            const hideContent =
+              act.spoiler_level === 'major' &&
+              (spoilerMode === 'hide' || spoilerMode === 'on_demand') &&
+              !revealedSpoilers[act.id];
+
+            return (
+              <div key={act.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span className="badge badge-info">Paso {act.sequence_hint}</span>
+                    <h3 style={{ fontSize: '1.05rem', fontWeight: 700 }}>{act.title}</h3>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <span className="badge">~{act.estimated_minutes} min</span>
+                    <span className={`badge ${act.spoiler_level === 'major' ? 'badge-warn' : ''}`}>
+                      Spoiler: {act.spoiler_level}
+                    </span>
+                  </div>
+                </div>
+
+                {hideContent ? (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem', background: 'var(--bg-elevated)', borderRadius: 8 }}>
+                    <span className="muted" style={{ fontSize: '0.88rem' }}>
+                      Contenido oculto por contener spoilers mayores.
+                    </span>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ padding: '0.3rem 0.7rem', fontSize: '0.82rem' }}
+                      onClick={() => setRevealedSpoilers((p) => ({ ...p, [act.id]: true }))}
+                    >
+                      <Eye size={14} /> Revelar
+                    </button>
+                  </div>
+                ) : (
+                  <p className="muted" style={{ fontSize: '0.92rem' }}>{act.description}</p>
+                )}
+
+                {act.warnings.map((w) => (
+                  <div
+                    key={w.id}
+                    style={{
+                      padding: '0.7rem 0.9rem',
+                      borderRadius: 8,
+                      background: 'rgba(245, 158, 11, 0.1)',
+                      border: '1px solid rgba(245, 158, 11, 0.4)',
+                      display: 'flex',
+                      gap: '0.6rem',
+                      alignItems: 'flex-start',
+                    }}
+                  >
+                    <AlertTriangle size={18} color="#f59e0b" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <div style={{ fontSize: '0.86rem' }}>
+                      <strong style={{ color: '#fcd34d' }}>
+                        {w.warning_type === 'point_of_no_return' ? 'Punto de no retorno' : 'Advertencia de perdible'} ({w.severity}):
+                      </strong>{' '}
+                      {w.description}
+                      {w.consequence && <div className="muted">Consecuencia: {w.consequence}</div>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {tab === 'route' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <div className="card">
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '0.75rem' }}>
+              Configurar optimización personalizada C(R)
+            </h2>
+            <div className="grid grid-2" style={{ marginBottom: '1rem' }}>
+              {(
+                [
+                  ['time', 'Prioridad de tiempo (w_t)', 0, 10],
+                  ['playthroughs', 'Evitar partidas adicionales (w_p)', 0, 60],
+                  ['repetition', 'Evitar repeticiones (w_r)', 0, 30],
+                  ['spoilers', 'Evitar spoilers (w_s)', 0, 50],
+                  ['difficulty', 'Preferir menor dificultad (w_d)', 0, 20],
+                ] as const
+              ).map(([key, label, min, max]) => (
+                <label key={key} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.86rem' }}>
+                  <span>
+                    {label}: <strong>{weights[key]}</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min={min}
+                    max={max}
+                    value={weights[key]}
+                    onChange={(e) => setWeights((prev) => ({ ...prev, [key]: Number(e.target.value) }))}
+                  />
+                </label>
+              ))}
+            </div>
+
+            <button type="button" className="btn btn-primary" disabled={generating} onClick={handleGenerateRoute}>
+              <Route size={16} />
+              {generating ? 'Calculando orden topológico...' : 'Generar ruta óptima'}
+            </button>
+          </div>
+
+          {routeResult && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div className="card" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                <div>
+                  <strong>Resumen de ruta calculada</strong>
+                  <p className="muted" style={{ fontSize: '0.86rem' }}>
+                    {routeResult.steps.length} paso(s) · ~{routeResult.cost.totalMinutes} minutos estimados · Costo C(R): {routeResult.cost.totalCost}
+                  </p>
+                </div>
+                {routeResult.tradeoffs.map((t, i) => (
+                  <p key={i} className="muted" style={{ fontSize: '0.84rem', width: '100%' }}>
+                    • {t}
+                  </p>
+                ))}
+              </div>
+
+              {routeResult.steps.map((step) => (
+                <div key={step.activity.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <span className="badge badge-info">#{step.stepOrder}</span>
+                      <strong>{step.activity.title}</strong>
+                    </div>
+                    <span className="badge">~{step.activity.estimatedMinutes} min · Costo {step.stepCost}</span>
+                  </div>
+                  <p className="muted" style={{ fontSize: '0.87rem' }}>
+                    <strong>Por qué este paso:</strong> {step.rationale}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'notes' && (
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <h2 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Notas personales privadas</h2>
+          {!token ? (
+            <p className="muted">Inicia sesión para guardar notas privadas en este juego.</p>
+          ) : (
+            <>
+              <form onSubmit={handleAddNote} style={{ display: 'flex', gap: 8 }}>
+                <input
+                  className="input"
+                  placeholder="Ej. Guardar antes de hablar con el Coronel Moore..."
+                  value={noteInput}
+                  onChange={(e) => setNoteInput(e.target.value)}
+                />
+                <button type="submit" className="btn btn-primary">Guardar</button>
+              </form>
+              {notes.map((n) => (
+                <div key={n.id} style={{ padding: '0.65rem', background: 'var(--bg-elevated)', borderRadius: 8, fontSize: '0.9rem' }}>
+                  {n.content}
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+      )}
+
+      {tab === 'contribute' && (
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <h2 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Proponer corrección o advertencia (Moderación)</h2>
+          {!token ? (
+            <p className="muted">Inicia sesión para enviar aportes a la comunidad.</p>
+          ) : (
+            <form onSubmit={handleSubmitContribution} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <select
+                className="select"
+                value={contribType}
+                onChange={(e) => setContribType(e.target.value as typeof contribType)}
+              >
+                <option value="correction">Corrección de paso o descripción</option>
+                <option value="warning">Advertencia de logro perdible / punto de no retorno</option>
+                <option value="source">Nueva fuente de verificación</option>
+              </select>
+              <textarea
+                className="textarea"
+                rows={4}
+                placeholder="Describe la mejora con fuente o evidencia verificable..."
+                value={contribText}
+                onChange={(e) => setContribText(e.target.value)}
+              />
+              <button type="submit" className="btn btn-primary" style={{ alignSelf: 'flex-start' }}>
+                Enviar a revisión
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
