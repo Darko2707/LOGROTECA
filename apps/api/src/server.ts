@@ -27,7 +27,26 @@ export async function buildApp(options: BuildAppOptions = {}) {
   await seedDatabase(db);
 
   const app = Fastify({ logger: false, bodyLimit: 10 * 1024 * 1024 });
-  await app.register(cors, { origin: true });
+
+  const envOrigins = (process.env.CORS_ORIGIN ?? '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const allowedOrigins = new Set([
+    ...envOrigins,
+    'http://tauri.localhost',
+    'tauri://localhost',
+  ]);
+
+  await app.register(cors, {
+    origin: (origin, cb) => {
+      if (!origin || envOrigins.length === 0 || allowedOrigins.has(origin)) {
+        cb(null, true);
+        return;
+      }
+      cb(new Error(`Origen no permitido por CORS: ${origin}`), false);
+    },
+  });
 
   app.addHook('onClose', async () => {
     await db.close();
@@ -1420,7 +1439,7 @@ const isEntrypoint =
 
 if (isEntrypoint) {
   const port = Number(process.env.PORT ?? 4000);
-  const host = process.env.HOST ?? '0.0.0.0';
+  const host = '0.0.0.0';
   const app = await buildApp();
   await app.listen({ port, host });
   console.log(`Logroteca API escuchando en http://${host}:${port}`);
