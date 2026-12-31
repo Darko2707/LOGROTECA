@@ -211,7 +211,11 @@ export function generateRoute(input: RouteGenerationInput): RouteGenerationResul
     }
   }
 
-  // Expandir hacia atrás con todos los prerrequisitos transitivos
+  // Expandir hacia atrás con todos los prerrequisitos transitivos, pero omitir actividades
+  // cuyos logros vinculados ya estén al 100% completados por el usuario.
+  const isActivityFullyCompleted = (act: ActivityNode): boolean =>
+    act.achievementIds.length > 0 && act.achievementIds.every((aid) => completedSet.has(aid));
+
   const prereqsByActivity = new Map<string, string[]>();
   for (const edge of validEdges) {
     const list = prereqsByActivity.get(edge.activityId) ?? [];
@@ -219,15 +223,28 @@ export function generateRoute(input: RouteGenerationInput): RouteGenerationResul
     prereqsByActivity.set(edge.activityId, list);
   }
 
+  const visitedExpand = new Set<string>(neededIds);
   const queueExpand = Array.from(neededIds);
   while (queueExpand.length > 0) {
     const currentId = queueExpand.pop()!;
     const prereqs = prereqsByActivity.get(currentId) ?? [];
     for (const pId of prereqs) {
-      if (!neededIds.has(pId)) {
-        neededIds.add(pId);
+      if (!visitedExpand.has(pId)) {
+        visitedExpand.add(pId);
         queueExpand.push(pId);
+        const prereqAct = activityMap.get(pId);
+        if (prereqAct && !isActivityFullyCompleted(prereqAct)) {
+          neededIds.add(pId);
+        }
       }
+    }
+  }
+
+  // Asegurar que ninguna actividad 100% completada quede en neededIds
+  for (const id of Array.from(neededIds)) {
+    const act = activityMap.get(id);
+    if (act && isActivityFullyCompleted(act)) {
+      neededIds.delete(id);
     }
   }
 
@@ -339,10 +356,30 @@ export function generateRoute(input: RouteGenerationInput): RouteGenerationResul
         : act.achievementIds.filter((aid) => !completedSet.has(aid));
     const stepCost = Math.round(computeActivityStepCost(act, weights) * 100) / 100;
 
+    let actionableSteps: string[];
+    if (act.substeps && act.substeps.length > 0) {
+      actionableSteps = act.substeps
+        .filter((sub) => {
+          if (sub.achievementIds.length === 0) return true;
+          return sub.achievementIds.some((aid) =>
+            pendingTargets.size > 0
+              ? pendingTargets.has(aid) && !completedSet.has(aid)
+              : !completedSet.has(aid)
+          );
+        })
+        .map((sub) => sub.instruction);
+    } else {
+      actionableSteps = act.description
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean);
+    }
+
     return {
       stepOrder: idx + 1,
       activity: act,
       rationale: buildRationale(act, prereqTitles, unlocks, achievementTitles, weights),
+      actionableSteps,
       unlocksAchievementIds: unlocks,
       prerequisiteIds: prereqIds,
       warnings: act.warnings,

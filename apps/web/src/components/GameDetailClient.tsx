@@ -67,6 +67,7 @@ interface GeneratedRoute {
     stepOrder: number;
     activity: { id: string; title: string; description: string; estimatedMinutes: number; spoilerLevel: string };
     rationale: string;
+    actionableSteps?: string[];
     warnings: Array<{ id: string; warningType: string; description: string; consequence?: string }>;
     stepCost: number;
   }>;
@@ -588,10 +589,13 @@ export default function GameDetailPage() {
               </div>
 
               {routeResult.steps.map((step) => {
-                const lines = (step.activity.description ?? '')
-                  .split('\n')
-                  .map((l) => l.trim())
-                  .filter(Boolean);
+                const lines =
+                  step.actionableSteps && step.actionableSteps.length > 0
+                    ? step.actionableSteps
+                    : (step.activity.description ?? '')
+                        .split('\n')
+                        .map((l) => l.trim())
+                        .filter(Boolean);
                 return (
                   <div key={step.activity.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

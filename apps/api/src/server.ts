@@ -694,6 +694,13 @@ export async function buildApp(options: BuildAppOptions = {}) {
         )
         .all(act.id as string) as Array<Record<string, unknown>>;
 
+      const rawSubsteps = db
+        .prepare(
+          `SELECT id, instruction, achievement_ids FROM activity_substeps
+           WHERE activity_id = ? ORDER BY step_order ASC`
+        )
+        .all(act.id as string) as Array<{ id: string; instruction: string; achievement_ids: string }>;
+
       return {
         id: act.id as string,
         title: act.title as string,
@@ -706,6 +713,11 @@ export async function buildApp(options: BuildAppOptions = {}) {
         requiresExtraPlaythrough: Boolean(act.requires_extra_playthrough),
         isRepeatable: Boolean(act.is_repeatable),
         achievementIds: achs.map((a) => a.achievement_id),
+        substeps: rawSubsteps.map((sub) => ({
+          id: sub.id,
+          instruction: sub.instruction,
+          achievementIds: JSON.parse(sub.achievement_ids || '[]') as string[],
+        })),
         warnings: warns.map((w) => ({
           id: w.id as string,
           warningType: w.warning_type as WarningType,
@@ -794,8 +806,8 @@ export async function buildApp(options: BuildAppOptions = {}) {
       );
 
       const insertStep = db.prepare(
-        `INSERT INTO route_steps (id, route_id, activity_id, step_order, status, rationale)
-         VALUES (?, ?, ?, ?, 'pending', ?)`
+        `INSERT INTO route_steps (id, route_id, activity_id, step_order, status, rationale, actionable_steps)
+         VALUES (?, ?, ?, ?, 'pending', ?, ?)`
       );
       for (const step of result.steps) {
         insertStep.run(
@@ -803,7 +815,8 @@ export async function buildApp(options: BuildAppOptions = {}) {
           savedRouteId,
           step.activity.id,
           step.stepOrder,
-          step.rationale
+          step.rationale,
+          JSON.stringify(step.actionableSteps)
         );
       }
     }
@@ -858,7 +871,15 @@ export async function buildApp(options: BuildAppOptions = {}) {
       const warnings = db
         .prepare('SELECT * FROM activity_warnings WHERE activity_id = ?')
         .all(s.activity_id as string);
-      return { ...s, warnings };
+      const parsedActionable = JSON.parse((s.actionable_steps as string) || '[]') as string[];
+      const actionableSteps =
+        parsedActionable.length > 0
+          ? parsedActionable
+          : ((s.description as string) ?? '')
+              .split('\n')
+              .map((l) => l.trim())
+              .filter(Boolean);
+      return { ...s, actionableSteps, warnings };
     });
 
     return { route, steps: enrichedSteps };

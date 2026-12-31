@@ -156,6 +156,14 @@ export function initSchema(db: DatabaseSync): void {
       PRIMARY KEY (activity_id, achievement_id)
     );
 
+    CREATE TABLE IF NOT EXISTS activity_substeps (
+      id TEXT PRIMARY KEY,
+      activity_id TEXT NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+      step_order INTEGER NOT NULL,
+      instruction TEXT NOT NULL,
+      achievement_ids TEXT NOT NULL DEFAULT '[]'
+    );
+
     CREATE TABLE IF NOT EXISTS activity_dependencies (
       activity_id TEXT NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
       prerequisite_activity_id TEXT NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
@@ -197,6 +205,7 @@ export function initSchema(db: DatabaseSync): void {
       step_order INTEGER NOT NULL,
       status TEXT NOT NULL DEFAULT 'pending', -- pending | in_progress | completed | skipped
       rationale TEXT NOT NULL,
+      actionable_steps TEXT NOT NULL DEFAULT '[]',
       UNIQUE(route_id, step_order)
     );
 
@@ -250,4 +259,10 @@ export function initSchema(db: DatabaseSync): void {
       created_at TEXT NOT NULL
     );
   `);
+
+  // Migración segura para bases existentes sin perder datos
+  const routeStepCols = db.prepare('PRAGMA table_info(route_steps)').all() as Array<{ name: string }>;
+  if (!routeStepCols.some((c) => c.name === 'actionable_steps')) {
+    db.exec("ALTER TABLE route_steps ADD COLUMN actionable_steps TEXT NOT NULL DEFAULT '[]';");
+  }
 }

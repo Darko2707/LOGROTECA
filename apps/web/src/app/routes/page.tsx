@@ -22,17 +22,13 @@ interface RouteStep {
   step_order: number;
   title: string;
   description: string;
+  actionableSteps?: string[];
   estimated_minutes: number;
   status: 'pending' | 'in_progress' | 'completed' | 'skipped';
   rationale: string;
 }
 
-function ActionStepsList({ description }: { description: string }) {
-  const lines = description
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean);
-
+function ActionStepsList({ lines }: { lines: string[] }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '0.65rem 0.8rem', background: 'var(--bg-elevated)', borderRadius: 8 }}>
       {lines.map((line, i) => {
@@ -241,7 +237,16 @@ export default function RoutesPage() {
                   </select>
                 </div>
 
-                <ActionStepsList description={s.description} />
+                <ActionStepsList
+                  lines={
+                    s.actionableSteps && s.actionableSteps.length > 0
+                      ? s.actionableSteps
+                      : s.description
+                          .split('\n')
+                          .map((l) => l.trim())
+                          .filter(Boolean)
+                  }
+                />
 
                 <div style={{ fontSize: '0.82rem', color: '#7dd3fc', display: 'flex', alignItems: 'flex-start', gap: 6 }}>
                   <CheckCircle2 size={14} style={{ flexShrink: 0, marginTop: 2 }} />

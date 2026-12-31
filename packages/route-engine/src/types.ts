@@ -13,6 +13,12 @@ export interface ActivityWarningInput {
   confidence?: string;
 }
 
+export interface ActivitySubstep {
+  id: string;
+  instruction: string;
+  achievementIds: string[]; // vacío = encabezado/contexto (ej. Mapa), no vacío = solo si alguno está pendiente
+}
+
 export interface ActivityNode {
   id: string;
   title: string;
@@ -25,6 +31,7 @@ export interface ActivityNode {
   requiresExtraPlaythrough?: boolean;
   isRepeatable?: boolean;
   achievementIds: string[];
+  substeps?: ActivitySubstep[];
   warnings: ActivityWarningInput[];
 }
 
@@ -57,6 +64,7 @@ export interface RouteStepOutput {
   stepOrder: number;
   activity: ActivityNode;
   rationale: string;
+  actionableSteps: string[];
   unlocksAchievementIds: string[];
   prerequisiteIds: string[];
   warnings: ActivityWarningInput[];

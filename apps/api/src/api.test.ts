@@ -353,4 +353,62 @@ describe('Logroteca API', async () => {
     });
     assert.equal(checkGet.statusCode, 404);
   });
+
+  it('Borderlands filtra sub-instrucciones solo a logros pendientes y omite prerrequisitos 100% completados', async () => {
+    const reg = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: { username: 'FilterUser', email: 'filter@logroteca.dev', password: 'Password123!' },
+    });
+    const { token } = reg.json();
+
+    // Completar 100% de act-bl-1 (1, 2, 7, 14, 15, 19, 20, 21) y parcial de act-bl-7 (33, 34, 35, 36, 40)
+    const completed = [1, 2, 7, 14, 15, 19, 20, 21, 33, 34, 35, 36, 40];
+    for (const n of completed) {
+      await app.inject({
+        method: 'PUT',
+        url: `/me/achievements/ach-bl1-Achievement_${n}`,
+        headers: { authorization: `Bearer ${token}` },
+        payload: { status: 'unlocked' },
+      });
+    }
+
+    const gen = await app.inject({
+      method: 'POST',
+      url: '/routes/generate',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { gameId: 'game-bl1', save: true },
+    });
+    assert.equal(gen.statusCode, 200);
+    const body = gen.json();
+    const steps = body.steps as Array<{
+      activity: { id: string };
+      actionableSteps: string[];
+    }>;
+
+    // act-bl-1 completada al 100% no debe aparecer aunque sea prerrequisito de act-bl-2
+    assert.ok(!steps.some((s) => s.activity.id === 'act-bl-1'));
+
+    // act-bl-7 solo debe incluir Mapa + instrucciones de 32 (Palestra) y 37 (dos amigos), sin Duelicioso ni Curandero
+    const coopStep = steps.find((s) => s.activity.id === 'act-bl-7');
+    assert.ok(coopStep);
+    assert.equal(coopStep.actionableSteps.length, 3);
+    assert.ok(coopStep.actionableSteps[0].startsWith('Mapa:'));
+    assert.ok(coopStep.actionableSteps.some((l) => l.includes('MÁS ALLÁ de la Cúpula del Trueno')));
+    assert.ok(coopStep.actionableSteps.some((l) => l.includes('Y se lo dirán a dos amigos')));
+    assert.ok(!coopStep.actionableSteps.some((l) => l.includes('Duelicioso')));
+    assert.ok(!coopStep.actionableSteps.some((l) => l.includes('Curandero colectivo')));
+
+    // Verificar que al consultar la ruta guardada también devuelve las mismas actionableSteps filtradas
+    const saved = await app.inject({
+      method: 'GET',
+      url: `/me/routes/${body.savedRouteId}`,
+      headers: { authorization: `Bearer ${token}` },
+    });
+    assert.equal(saved.statusCode, 200);
+    const savedCoop = (saved.json().steps as Array<{ activity_id: string; actionableSteps: string[] }>).find(
+      (s) => s.activity_id === 'act-bl-7'
+    );
+    assert.deepEqual(savedCoop?.actionableSteps, coopStep.actionableSteps);
+  });
 });

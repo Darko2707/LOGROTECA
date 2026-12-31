@@ -128,4 +128,44 @@ describe('generateRoute', () => {
     assert.ok(result.steps[0].rationale.includes('Guardar antes de Presa Hoover'));
     assert.ok(result.steps[1].rationale.includes('Final RNC'));
   });
+
+  it('omite prerrequisitos 100% completados y filtra substeps por logros pendientes', () => {
+    const activitiesWithSubsteps: ActivityNode[] = [
+      {
+        ...baseActivities[0],
+        substeps: [
+          { id: 's1', instruction: 'Mapa: Goodsprings', achievementIds: [] },
+          { id: 's2', instruction: 'Completar tutorial', achievementIds: ['ach-1'] },
+        ],
+      },
+      {
+        ...baseActivities[1],
+        achievementIds: ['ach-2', 'ach-extra'],
+        substeps: [
+          { id: 's3', instruction: 'Mapa: Presa Hoover', achievementIds: [] },
+          { id: 's4', instruction: 'Guardar antes de elegir facción', achievementIds: ['ach-2'] },
+          { id: 's5', instruction: 'Logro extra opcional', achievementIds: ['ach-extra'] },
+        ],
+      },
+    ];
+
+    const result = generateRoute({
+      activities: activitiesWithSubsteps,
+      dependencies: [
+        { activityId: 'act-2', prerequisiteActivityId: 'act-1', dependencyType: 'hard' },
+      ],
+      targetAchievementIds: [],
+      completedAchievementIds: ['ach-1', 'ach-extra'],
+    });
+
+    assert.equal(result.ok, true);
+    // act-1 está 100% completada aunque sea prerrequisito de act-2 -> se omite
+    assert.equal(result.steps.length, 1);
+    assert.equal(result.steps[0].activity.id, 'act-2');
+    // Solo debe incluir Mapa + instrucción de ach-2 (no ach-extra)
+    assert.deepEqual(result.steps[0].actionableSteps, [
+      'Mapa: Presa Hoover',
+      'Guardar antes de elegir facción',
+    ]);
+  });
 });

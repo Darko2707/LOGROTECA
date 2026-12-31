@@ -41,6 +41,7 @@ const BORDERLANDS_ACTIVITIES: Array<{
   id: string;
   title: string;
   description: string;
+  substeps: Array<{ instruction: string; apiNums: number[] }>;
   seq: number;
   minutes: number;
   spoiler: 'none' | 'mild' | 'major';
@@ -59,6 +60,12 @@ const BORDERLANDS_ACTIVITIES: Array<{
       '2. Entra en Skag Gully y derrota a Nine-Toes ("¡Ding! Recién llegado" al nivel 5).',
       '3. Avanza por Sledge\'s Safe House y entra a Headstone Mine para derrotar a Sledge (logro: "Se busca: Sledge") y alcanzar nivel 10-15 ("¡Ding! Novato").',
     ].join('\n'),
+    substeps: [
+      { instruction: 'Mapa: Arid Badlands (Fyrestone, Skags At The Gate, Skag Gully, Headstone Mine, Sledge\'s Safe House).', apiNums: [] },
+      { instruction: 'En Fyrestone completa las primeras 5 misiones del tablón/Dr. Zed ("Pagado en Fyrestone") y todas las secundarias de T.K. Baha, Shep Sanders y el Tablón ("Hecho en Fyrestone").', apiNums: [1, 2] },
+      { instruction: 'Descubre Skag Gully ("Has descubierto el Skag Gully"), derrota a Nine-Toes y sube a nivel 5 ("¡Ding! Recién llegado").', apiNums: [14, 19] },
+      { instruction: 'Descubre Sledge\'s Safe House y Headstone Mine, derrota a Sledge ("Se busca: Sledge") y alcanza nivel 10 ("¡Ding! Novato").', apiNums: [7, 15, 20, 21] },
+    ],
     seq: 1,
     minutes: 180,
     spoiler: 'none',
@@ -77,6 +84,12 @@ const BORDERLANDS_ACTIVITIES: Array<{
       '2. En New Haven, habla con Helena Pierce, Scooter y el Tablón de Recompensas para completar las 5 primeras misiones ("Pagado en New Haven") y todas las secundarias de Rust Commons ("Hecho en New Haven"), incluyendo las de Crazy Earl en Scrapyard.',
       '3. Atraviesa Krom\'s Canyon y derrota a Krom en su torreta con un arma de precisión o lanzacohetes (logro: "Se busca: Krom") mientras subes a nivel 20 ("¡Ding! Experto").',
     ].join('\n'),
+    substeps: [
+      { instruction: 'Mapa: The Dahl Headlands (Ludicrous Speedway), New Haven, Rust Commons West/East, Trash Coast, Scrapyard y Krom\'s Canyon.', apiNums: [] },
+      { instruction: 'En The Dahl Headlands, toma un corredor y completa el circuito Ludicrous Speedway en menos de 31s ("Speedy González").', apiNums: [12] },
+      { instruction: 'En New Haven y Rust Commons completa las primeras 5 misiones ("Pagado en New Haven") y todas las secundarias de Helena Pierce, Scooter y Crazy Earl ("Hecho en New Haven").', apiNums: [3, 4] },
+      { instruction: 'Descubre Trash Coast, Scrapyard y Krom\'s Canyon; derrota a Krom en su torreta ("Se busca: Krom") y sube a nivel 20 ("¡Ding! Experto").', apiNums: [8, 16, 22, 23, 24] },
+    ],
     seq: 2,
     minutes: 240,
     spoiler: 'mild',
@@ -95,6 +108,13 @@ const BORDERLANDS_ACTIVITIES: Array<{
       '2. En The Salt Flats, sube al barco excavador y derrota al Barón Flynt (logro: "Se busca: Flynt").',
       '3. Cruza Crimson Fastness y destruye la Colmena Rakk ("Has destruido la colmena"), descubre Crimson Lance Enclave y Eridian Promontory, y vence a La Destructora en La Cámara (logro: "Has destruido a la Destructora") alcanzando nivel 30-40 ("¡Ding! Tipo duro" e "Insomne").',
     ].join('\n'),
+    substeps: [
+      { instruction: 'Mapa: Treacher\'s Landing, The Salt Flats, Crimson Fastness, Crimson Lance Enclave, Eridian Promontory y The Vault.', apiNums: [] },
+      { instruction: 'Equipa un artefacto elemental en tu ranura de habilidad de acción ("¿A esto lo llamas arqueología?").', apiNums: [13] },
+      { instruction: 'En The Salt Flats sube al barco excavador y derrota al Barón Flynt ("Se busca: Flynt").', apiNums: [9] },
+      { instruction: 'En Trash Coast/Crimson Fastness destruye la Colmena Rakk ("Has destruido la colmena") y descubre Crimson Lance Enclave y Eridian Promontory.', apiNums: [10, 25, 26] },
+      { instruction: 'En The Vault derrota a La Destructora ("Has destruido a la Destructora", "¡Estás a bordo!") y alcanza niveles 30 y 40 ("¡Ding! Tipo duro" e "¡Ding! Insomne").', apiNums: [11, 17, 18, 39] },
+    ],
     seq: 3,
     minutes: 210,
     spoiler: 'major',
@@ -115,6 +135,19 @@ const BORDERLANDS_ACTIVITIES: Array<{
       '4. Elementales (25 bajas cada uno): Usa armas de fuego ("Amante del fuego"), eléctricas ("1,21 gigavatios"), corrosivas ("Fundecaras") y explosivas ("Dinamitero maestro"); alcanza nivel 10 de pericia con un tipo de arma ("Aficionado a las armas").',
       '5. Economía y equipo: Equipa un modificador de clase ("Algunos me llaman... Tim"), vende 50 armas en máquinas expendedoras ("Perista") y acumula 1.000.000 de créditos ("Pandora-Dog Millionaire").',
     ].join('\n'),
+    substeps: [
+      { instruction: 'Mapa: Arid Badlands (Skags At The Gate) y The Dahl Headlands.', apiNums: [] },
+      { instruction: '"Mi hermano se llama Mario": Ve a Skags At The Gate, debilita a un skag cachorro y dale el golpe final saltándole encima.', apiNums: [5] },
+      { instruction: '"12 días de Pandora": Completa 12 bajas con fusil de asalto, 12 con subfusil, 12 con escopeta, 12 con francotirador, 12 con pistola/revólver, 12 cuerpo a cuerpo, 12 con granadas, etc.', apiNums: [6] },
+      { instruction: '"Un poco de sangre en las ruedas": Atropella 25 skags o bandidos débiles usando el turbo del vehículo.', apiNums: [28] },
+      { instruction: '"Los más duros": En The Dahl Headlands o Arid Hills dispara a una bandada de rakks para matar 5 en menos de 10 segundos.', apiNums: [29] },
+      { instruction: 'Acumula 1.000.000 de créditos ("Pandora-Dog Millionaire") y vende 50 armas en máquinas expendedoras ("Perista").', apiNums: [30, 31] },
+      { instruction: 'Sube a nivel 10 de pericia con cualquier tipo de arma ("Aficionado a las armas") y equipa un modificador de clase ("Algunos me llaman... Tim").', apiNums: [38, 45] },
+      { instruction: 'Consigue 25 bajas con armas corrosivas ("Fundecaras").', apiNums: [41] },
+      { instruction: 'Consigue 25 bajas con armas eléctricas ("1,21 gigavatios").', apiNums: [42] },
+      { instruction: 'Consigue 25 bajas con armas incendiarias ("Amante del fuego").', apiNums: [43] },
+      { instruction: 'Consigue 25 bajas con armas explosivas ("Dinamitero maestro").', apiNums: [44] },
+    ],
     seq: 4,
     minutes: 120,
     spoiler: 'none',
@@ -132,6 +165,11 @@ const BORDERLANDS_ACTIVITIES: Array<{
       '1. Busca cada Claptrap averiado en el suelo, recoge su kit de reparación cercano y entrega la misión para recibir un SDU de mochila (hasta alcanzar 42 ranuras de inventario: "Cargado al máximo").',
       '2. Continúa en Recorrido 2 (en Eridian Promontory o DLCs) eliminando guardianes eridianos para subir rápidamente a nivel 50 ("¡Ding! Campeón").',
     ].join('\n'),
+    substeps: [
+      { instruction: 'Mapa: Zonas de campaña base + Recorrido 2 / Eridian Promontory.', apiNums: [] },
+      { instruction: 'Rescata los Claptraps averiados (Sledge\'s Safe House, Lost Cave, New Haven, Tetanus Warren, Scrapyard, Krom\'s Canyon, Trash Coast, Old Haven, Salt Flats, Crimson Fastness) hasta alcanzar 42 ranuras ("Cargado al máximo").', apiNums: [46] },
+      { instruction: 'En Recorrido 2 (Eridian Promontory o DLCs) derrota guardianes eridianos hasta subir a nivel 50 ("¡Ding! Campeón").', apiNums: [27] },
+    ],
     seq: 5,
     minutes: 150,
     spoiler: 'none',
@@ -151,6 +189,13 @@ const BORDERLANDS_ACTIVITIES: Array<{
       '3. Brick (Bersérker): Sube a nivel 5, activa Berserk y elimina 15 enemigos a puñetazos ("Abandono temerario").',
       '4. Roland (Soldado): Sube a nivel 5, despliega la torreta Scorpio frente a grupos de skags hasta sumar 15 bajas ("¡En el frente!").',
     ].join('\n'),
+    substeps: [
+      { instruction: 'Mapa: Arid Badlands (Skags At The Gate / Fyrestone, nivel 5+).', apiNums: [] },
+      { instruction: 'Lilith (Sirena): Sube a nivel 5 y mata 1 skag débil con la onda expansiva al activar/salir de Phasewalk ("Indignante").', apiNums: [47] },
+      { instruction: 'Mordecai (Cazador): Sube a nivel 5 y lanza a Bloodwing en Skags At The Gate hasta lograr 15 bajas ("Cuidado, muerde").', apiNums: [48] },
+      { instruction: 'Brick (Bersérker): Sube a nivel 5, activa Berserk y elimina 15 enemigos a puñetazos ("Abandono temerario").', apiNums: [49] },
+      { instruction: 'Roland (Soldado): Sube a nivel 5 y despliega la torreta Scorpio frente a skags hasta sumar 15 bajas ("¡En el frente!").', apiNums: [50] },
+    ],
     seq: 6,
     minutes: 90,
     spoiler: 'none',
@@ -170,6 +215,14 @@ const BORDERLANDS_ACTIVITIES: Array<{
       '3. Completa 15 misiones en grupo ("Esto es un equipo"), derrota a un jefe principal en co-op ("Unidos venceremos") y gana una partida en la Palestra ("MÁS ALLÁ de la Cúpula del Trueno").',
       '4. Únete a una sala con al menos otros 2 jugadores (3 en total) para desbloquear "Y se lo dirán a dos amigos".',
     ].join('\n'),
+    substeps: [
+      { instruction: 'Mapa: Fyrestone Coliseum / cualquier arena o partida cooperativa en línea.', apiNums: [] },
+      { instruction: 'Ve a Fyrestone Coliseum (o cualquier arena de Palestra) en co-op/pantalla dividida y gana una partida ("MÁS ALLÁ de la Cúpula del Trueno").', apiNums: [32] },
+      { instruction: 'Golpea cuerpo a cuerpo a un compañero para iniciar un duelo y gánalo sin recibir daño ("Duelicioso" y "Duelinator").', apiNums: [33, 40] },
+      { instruction: 'Deja que un compañero caiga en "Lucha por tu vida" y revívelo ("Curandero colectivo").', apiNums: [34] },
+      { instruction: 'Completa 15 misiones en cooperativo ("Esto es un equipo") y derrota a un jefe principal en co-op ("Unidos venceremos").', apiNums: [35, 36] },
+      { instruction: 'Únete a una sala en línea con al menos otros 2 jugadores (3 en total) para desbloquear "Y se lo dirán a dos amigos".', apiNums: [37] },
+    ],
     seq: 7,
     minutes: 75,
     spoiler: 'none',
@@ -187,6 +240,12 @@ const BORDERLANDS_ACTIVITIES: Array<{
       '1. Antes de avanzar por la isla, habla con T.K. Baha (zombi) en Hallowed Hollow para activar la cadena de misiones "¡Seeeeeeeeeesoooos!" y que los zombis suelten cerebros desde el principio.',
       '2. Completa la historia principal: "House of the Ned", "Carne de cañón de Jakobs", derrota al Dr. Ned en Lumber Yard ("La noche del Ned viviente") y a su forma final Undead Ned ("Ned no está muerto, nena").',
     ].join('\n'),
+    substeps: [
+      { instruction: 'Mapa: Jakobs Cove -> Hallowed Hollow -> Lumber Yard -> Dead Haven.', apiNums: [] },
+      { instruction: 'En Hallowed Hollow habla con T.K. Baha zombi antes de limpiar la isla para activar "¡Seeeeeeeeeesoooos!" y recoger los cerebros de zombis.', apiNums: [55] },
+      { instruction: 'Completa las misiones iniciales "House of the Ned" y "Carne de cañón de Jakobs".', apiNums: [51, 52] },
+      { instruction: 'Derrota al Dr. Ned en Lumber Yard ("La noche del Ned viviente") y a Undead Ned ("Ned no está muerto, nena").', apiNums: [53, 54] },
+    ],
     seq: 8,
     minutes: 210,
     spoiler: 'mild',
@@ -204,6 +263,13 @@ const BORDERLANDS_ACTIVITIES: Array<{
       '1. Completa primero los 3 desafíos menores (5 rondas de 5 oleadas cada una) para desbloquear "Pequeño Torneo".',
       '2. Con el mismo personaje, supera los 3 desafíos mayores (20 rondas cada coliseo: "Hell-Burbia", "The Angelic Ruins", "The Gully") para obtener "Gran Torneo". Consejo: usa un anfitrión de nivel bajo en co-op o equipo con regeneración de munición.',
     ].join('\n'),
+    substeps: [
+      { instruction: 'Mapa: The Underdome (Hell-Burbia, The Angelic Ruins y The Gully).', apiNums: [] },
+      { instruction: 'Completa los 3 desafíos menores (5 rondas en cada coliseo) para "Pequeño Torneo".', apiNums: [56] },
+      { instruction: 'Completa el desafío mayor (20 rondas) en Hell-Burbia con el mismo personaje ("Hell-Burbia").', apiNums: [57] },
+      { instruction: 'Completa el desafío mayor (20 rondas) en The Angelic Ruins con el mismo personaje ("The Angelic Ruins").', apiNums: [58] },
+      { instruction: 'Completa el desafío mayor (20 rondas) en The Gully con el mismo personaje ("The Gully" y "Gran Torneo").', apiNums: [59, 60] },
+    ],
     seq: 9,
     minutes: 300,
     spoiler: 'none',
@@ -222,6 +288,13 @@ const BORDERLANDS_ACTIVITIES: Array<{
       '2. Rescata a Athena en Lockdown Palace ("Athena libre"), derrota al General Knoxx y destruye el Arsenal de la Lanza ("Demolición de arsenales").',
       '3. Completa todas las misiones secundarias ("Concluyente"), elimina los 5 tipos de enanos ("Puñeteros enanos") y alcanza los niveles 51 ("Cabestro") y 61 ("Pedazo de animal").',
     ].join('\n'),
+    substeps: [
+      { instruction: 'Mapa: T-Bone Junction -> Tollway -> Lockdown Palace -> Crimson Armory.', apiNums: [] },
+      { instruction: 'En T-Bone Junction construye el vehículo Monster ("Garaje del monstruo") y destruye un Lancer enemigo con un Corredor ("Rápido y furioso").', apiNums: [61, 66] },
+      { instruction: 'Rescata a Athena en Lockdown Palace ("Athena libre") y destruye el Arsenal de la Lanza ("Demolición de arsenales").', apiNums: [62, 63] },
+      { instruction: 'Completa todas las misiones secundarias de Knoxx incluida Super-Marcus Sweep ("Concluyente") y elimina los 5 tipos de enanos ("Puñeteros enanos").', apiNums: [65, 69] },
+      { instruction: 'Sube a nivel 51 ("Cabestro") y nivel 61 ("Pedazo de animal").', apiNums: [67, 68] },
+    ],
     seq: 10,
     minutes: 270,
     spoiler: 'mild',
@@ -239,6 +312,10 @@ const BORDERLANDS_ACTIVITIES: Array<{
       '1. Acepta la misión "You. Will. Die." en el tablón de T-Bone Junction.',
       '2. Sube en el ascensor de Crawmerax\'s Lair con armas elementales (ácido para gusanos verdes, fuego para larvas, rayo para los blindados) o usa el punto seguro en el saliente izquierdo junto al pilar para romper sus puntos débiles morados y rematar su espalda (logro: "Vencible").',
     ].join('\n'),
+    substeps: [
+      { instruction: 'Mapa: Crawmerax\'s Lair (desde The Deep Fathoms).', apiNums: [] },
+      { instruction: 'Acepta "You. Will. Die." en T-Bone Junction, sube al ascensor de Crawmerax\'s Lair y destruye los puntos débiles morados de Bucherax el Invencible ("Vencible").', apiNums: [64] },
+    ],
     seq: 11,
     minutes: 45,
     spoiler: 'none',
@@ -257,6 +334,12 @@ const BORDERLANDS_ACTIVITIES: Array<{
       '2. Lee las 6 placas de estatuas de Claptrap repartidas por el DLC ("Turista") y completa las misiones de Marcus/Tannis.',
       '3. En la batalla final contra MINAC (Wayward Pass), escóndete tras la roca/autobús y deja que MINAC siga generando Claptraps kamikazes para farmear las 25 latas de aceite ("El lubricador") y los coleccionables de Tannis ("El coleccionista", "Cabezón-trap", "¡Qué realista!", "¡Menudo fiestón!").',
     ].join('\n'),
+    substeps: [
+      { instruction: 'Mapa: Tartarus Station -> Hyperion Dump -> Sanders Gorge -> Dividing Faults -> Scorched Snake Canyon -> Wayward Pass.', apiNums: [] },
+      { instruction: 'Lee las 6 placas de estatuas de Claptrap repartidas por el DLC ("Turista") y completa los encargos iniciales ("Un imbécil cada minuto").', apiNums: [70, 71] },
+      { instruction: 'Derrota a Knoxx-Trap ("Knoxx-Trap"), Steele-Trap ("Steele-Trap"), Ned-Trap ("Ned-Trap") y al Ninja Claptrap ("Muerte a la Robolución").', apiNums: [72, 73, 74, 75] },
+      { instruction: 'En Wayward Pass deja vivo a MINAC mientras genera Claptraps para farmear 25 latas de aceite ("El lubricador") y los coleccionables de Tannis ("El coleccionista", "Cabezón-trap", "¡Qué realista!", "¡Menudo fiestón!").', apiNums: [76, 77, 78, 79, 80] },
+    ],
     seq: 12,
     minutes: 240,
     spoiler: 'major',
@@ -275,6 +358,10 @@ function populateBorderlandsGuide(db: DatabaseSync, blVerId: string, blSrcId: st
   `);
   const insertActAch = db.prepare(`
     INSERT OR IGNORE INTO activity_achievements (activity_id, achievement_id) VALUES (?, ?)
+  `);
+  const insertSubstep = db.prepare(`
+    INSERT OR REPLACE INTO activity_substeps (id, activity_id, step_order, instruction, achievement_ids)
+    VALUES (?, ?, ?, ?, ?)
   `);
   const insertDep = db.prepare(`
     INSERT OR IGNORE INTO activity_dependencies (activity_id, prerequisite_activity_id, dependency_type, rationale)
@@ -308,6 +395,18 @@ function populateBorderlandsGuide(db: DatabaseSync, blVerId: string, blSrcId: st
       const achId = achByApi.get(`Achievement_${n}`);
       if (achId) insertActAch.run(act.id, achId);
     }
+    act.substeps.forEach((sub, idx) => {
+      const achIds = sub.apiNums
+        .map((n) => achByApi.get(`Achievement_${n}`))
+        .filter((id): id is string => Boolean(id));
+      insertSubstep.run(
+        `${act.id}-sub-${idx + 1}`,
+        act.id,
+        idx + 1,
+        sub.instruction,
+        JSON.stringify(achIds)
+      );
+    });
   }
 
   insertDep.run('act-bl-2', 'act-bl-1', 'hard', 'Avanza de Arid Badlands hacia New Haven y Rust Commons.');
@@ -336,7 +435,6 @@ export function seedDatabase(db: DatabaseSync): void {
       db.prepare('DELETE FROM activities WHERE guide_version_id = ?').run('gver-bl1-1');
       populateBorderlandsGuide(db, 'gver-bl1-1', 'src-bl1-1');
     } else {
-      // Si ya tiene las 12 actividades, actualizar solo las descripciones accionables sin tocar rutas guardadas
       const firstAct = db
         .prepare('SELECT description FROM activities WHERE id = ?')
         .get('act-bl-1') as { description: string } | undefined;
@@ -344,6 +442,33 @@ export function seedDatabase(db: DatabaseSync): void {
         const updateDesc = db.prepare('UPDATE activities SET description = ? WHERE id = ?');
         for (const act of BORDERLANDS_ACTIVITIES) {
           updateDesc.run(act.description, act.id);
+        }
+      }
+      const subCount = db
+        .prepare("SELECT COUNT(*) as count FROM activity_substeps WHERE activity_id LIKE 'act-bl-%'")
+        .get() as { count: number };
+      if (subCount.count === 0) {
+        const existingAchs = db
+          .prepare('SELECT id, api_name FROM achievements WHERE game_id = ?')
+          .all('game-bl1') as Array<{ id: string; api_name: string }>;
+        const achByApi = new Map(existingAchs.map((a) => [a.api_name, a.id]));
+        const insertSubstep = db.prepare(`
+          INSERT OR REPLACE INTO activity_substeps (id, activity_id, step_order, instruction, achievement_ids)
+          VALUES (?, ?, ?, ?, ?)
+        `);
+        for (const act of BORDERLANDS_ACTIVITIES) {
+          act.substeps.forEach((sub, idx) => {
+            const achIds = sub.apiNums
+              .map((n) => achByApi.get(`Achievement_${n}`))
+              .filter((id): id is string => Boolean(id));
+            insertSubstep.run(
+              `${act.id}-sub-${idx + 1}`,
+              act.id,
+              idx + 1,
+              sub.instruction,
+              JSON.stringify(achIds)
+            );
+          });
         }
       }
     }
