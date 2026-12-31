@@ -18,6 +18,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [isOverlay]);
 
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      !('__TAURI_INTERNALS__' in window) &&
+      'serviceWorker' in navigator
+    ) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  }, []);
+
   if (isOverlay) {
     return <>{children}</>;
   }

@@ -152,7 +152,7 @@ export default function RoutesPage() {
           </p>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 330px) 1fr', gap: '1.25rem', alignItems: 'start' }}>
+        <div className="split-routes">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {routes.map((r) => (
               <div

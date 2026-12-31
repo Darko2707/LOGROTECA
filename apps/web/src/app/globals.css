@@ -25,6 +25,7 @@ body {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
 a {
@@ -222,4 +223,44 @@ a {
   padding-bottom: 0.75rem;
   margin-bottom: 1.25rem;
   flex-wrap: wrap;
+}
+
+.split-hero {
+  display: grid;
+  grid-template-columns: minmax(240px, 340px) 1fr;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.split-routes {
+  display: grid;
+  grid-template-columns: minmax(250px, 330px) 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 1rem;
+  }
+
+  .navbar-inner {
+    padding: 0.75rem 1rem;
+    gap: 0.65rem;
+  }
+
+  .nav-links {
+    width: 100%;
+    gap: 0.4rem;
+    overflow-x: auto;
+  }
+
+  .split-hero,
+  .split-routes {
+    grid-template-columns: 1fr;
+  }
+
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
 }

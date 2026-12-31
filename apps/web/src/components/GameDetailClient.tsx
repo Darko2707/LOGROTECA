@@ -267,7 +267,7 @@ export default function GameDetailPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      <div className="card" style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 340px) 1fr', gap: '1.5rem', alignItems: 'center' }}>
+      <div className="card split-hero">
         <img
           src={data.game.cover_url}
           alt={data.game.title}
