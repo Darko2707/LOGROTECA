@@ -1,7 +1,7 @@
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 #[cfg(desktop)]
-use tauri::{Emitter, WindowEvent};
+use tauri::WindowEvent;
 #[cfg(desktop)]
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
