@@ -280,6 +280,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
       const apiKey = process.env.STEAM_WEB_API_KEY;
       let importedCount = 0;
       const discrepancies: string[] = [];
+      const importedAchievements: Array<{ id: string; title: string; iconUrl: string }> = [];
 
       const targetGames = request.body?.gameId
         ? await db.queryAll<{ id: string; steam_app_id: number; title: string }>(
@@ -323,11 +324,14 @@ export async function buildApp(options: BuildAppOptions = {}) {
         }
 
         if (unlockedApiNames.size > 0) {
-          const gameAchievements = await db.queryAll<{ id: string; api_name: string; title: string }>(
-            'SELECT id, api_name, title FROM achievements WHERE game_id = ?',
-            [game.id]
-          );
+          const gameAchievements = await db.queryAll<{
+            id: string;
+            api_name: string;
+            title: string;
+            icon_url: string;
+          }>('SELECT id, api_name, title, icon_url FROM achievements WHERE game_id = ?', [game.id]);
 
+          let gameImported = 0;
           for (const ach of gameAchievements) {
             if (!unlockedApiNames.has(ach.api_name)) continue;
             const existingProg = await db.queryOne<{ id: string; status: string; source: string }>(
@@ -351,12 +355,45 @@ export async function buildApp(options: BuildAppOptions = {}) {
                 [crypto.randomUUID(), authUser.id, ach.id, now, now]
               );
               importedCount++;
+              gameImported++;
+              importedAchievements.push({ id: ach.id, title: ach.title, iconUrl: ach.icon_url });
             } else if (existingProg.status !== 'unlocked') {
               await db.execute(
                 `UPDATE achievement_progress SET status = 'unlocked', unlocked_at = ?, source = 'steam', updated_at = ? WHERE id = ?`,
                 [now, now, existingProg.id]
               );
               importedCount++;
+              gameImported++;
+              importedAchievements.push({ id: ach.id, title: ach.title, iconUrl: ach.icon_url });
+            }
+          }
+
+          // Si se importaron logros en este juego, marcar como completados los pasos de ruta cuyos logros ya estén al 100%
+          if (gameImported > 0) {
+            const pendingSteps = await db.queryAll<{ id: string; activity_id: string }>(
+              `SELECT rs.id, rs.activity_id
+               FROM route_steps rs
+               JOIN routes r ON r.id = rs.route_id
+               WHERE r.user_id = ? AND r.game_id = ? AND rs.status IN ('pending', 'in_progress')`,
+              [authUser.id, game.id]
+            );
+
+            for (const step of pendingSteps) {
+              const pendingForStep = await db.queryOne<{ cnt: number | string }>(
+                `SELECT COUNT(*) as cnt
+                 FROM activity_achievements aa
+                 LEFT JOIN achievement_progress ap
+                   ON ap.achievement_id = aa.achievement_id AND ap.user_id = ?
+                 WHERE aa.activity_id = ? AND COALESCE(ap.status, 'locked') != 'unlocked'`,
+                [authUser.id, step.activity_id]
+              );
+              const totalForStep = await db.queryOne<{ cnt: number | string }>(
+                'SELECT COUNT(*) as cnt FROM activity_achievements WHERE activity_id = ?',
+                [step.activity_id]
+              );
+              if (Number(totalForStep?.cnt ?? 0) > 0 && Number(pendingForStep?.cnt ?? 0) === 0) {
+                await db.execute("UPDATE route_steps SET status = 'completed' WHERE id = ?", [step.id]);
+              }
             }
           }
         }
@@ -373,6 +410,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
         ok: true,
         lastSyncAt: now,
         importedCount,
+        importedAchievements,
         discrepancies,
         note: apiKey
           ? 'Sincronización ejecutada contra Steam Web API.'
@@ -978,11 +1016,26 @@ export async function buildApp(options: BuildAppOptions = {}) {
           s.image_url as string | null,
           s.image_file_id as string | null
         );
+        const pendingAchievements = await db.queryAll<{ id: string; title: string; icon_url: string }>(
+          `SELECT a.id, a.title, a.icon_url
+           FROM activity_achievements aa
+           JOIN achievements a ON a.id = aa.achievement_id
+           LEFT JOIN achievement_progress ap
+             ON ap.achievement_id = a.id AND ap.user_id = ?
+           WHERE aa.activity_id = ? AND COALESCE(ap.status, 'locked') != 'unlocked'
+           ORDER BY a.title ASC`,
+          [authUser.id, s.activity_id as string]
+        );
         return {
           ...s,
           actionableSteps,
           imageUrl,
           imageCaption: (s.image_caption as string | null) ?? null,
+          pendingAchievements: pendingAchievements.map((p) => ({
+            id: p.id,
+            title: p.title,
+            iconUrl: p.icon_url,
+          })),
           warnings,
         };
       })
