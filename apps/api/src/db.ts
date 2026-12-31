@@ -1,28 +1,139 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Pool } from 'pg';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export function createDatabase(dbPath?: string): DatabaseSync {
-  const resolvedPath =
-    dbPath ?? process.env.LOGROTECA_DB_PATH ?? path.join(__dirname, '..', 'logroteca.sqlite');
-  const db = new DatabaseSync(resolvedPath);
-  db.exec('PRAGMA foreign_keys = ON;');
-  db.exec('PRAGMA journal_mode = WAL;');
-  initSchema(db);
-  return db;
+export type SqlParam = string | number | null | boolean | Buffer;
+
+export interface DbClient {
+  readonly kind: 'postgres' | 'sqlite';
+  queryOne<T = Record<string, unknown>>(sql: string, params?: SqlParam[]): Promise<T | undefined>;
+  queryAll<T = Record<string, unknown>>(sql: string, params?: SqlParam[]): Promise<T[]>;
+  execute(sql: string, params?: SqlParam[]): Promise<{ changes: number }>;
+  exec(sql: string): Promise<void>;
+  close(): Promise<void>;
 }
 
-export function initSchema(db: DatabaseSync): void {
-  db.exec(`
+/**
+ * Convierte placeholders `?` (SQLite) a `$1, $2, ...` (PostgreSQL).
+ */
+function toPostgresParams(sql: string): string {
+  let idx = 0;
+  return sql.replace(/\?/g, () => `$${++idx}`);
+}
+
+class SqliteDbClient implements DbClient {
+  readonly kind = 'sqlite' as const;
+  private db: DatabaseSync;
+
+  constructor(db: DatabaseSync) {
+    this.db = db;
+  }
+
+  async queryOne<T = Record<string, unknown>>(sql: string, params: SqlParam[] = []): Promise<T | undefined> {
+    const stmt = this.db.prepare(sql);
+    return stmt.get(...(params as SQLInputValue[])) as T | undefined;
+  }
+
+  async queryAll<T = Record<string, unknown>>(sql: string, params: SqlParam[] = []): Promise<T[]> {
+    const stmt = this.db.prepare(sql);
+    return stmt.all(...(params as SQLInputValue[])) as T[];
+  }
+
+  async execute(sql: string, params: SqlParam[] = []): Promise<{ changes: number }> {
+    const stmt = this.db.prepare(sql);
+    const res = stmt.run(...(params as SQLInputValue[]));
+    return { changes: Number(res.changes ?? 0) };
+  }
+
+  async exec(sql: string): Promise<void> {
+    this.db.exec(sql);
+  }
+
+  async close(): Promise<void> {
+    this.db.close();
+  }
+}
+
+class PostgresDbClient implements DbClient {
+  readonly kind = 'postgres' as const;
+  private pool: Pool;
+
+  constructor(connectionString: string) {
+    this.pool = new Pool({
+      connectionString,
+      max: 10,
+      idleTimeoutMillis: 30000,
+    });
+  }
+
+  async queryOne<T = Record<string, unknown>>(sql: string, params: SqlParam[] = []): Promise<T | undefined> {
+    const res = await this.pool.query(toPostgresParams(sql), params);
+    return (res.rows[0] as T | undefined) ?? undefined;
+  }
+
+  async queryAll<T = Record<string, unknown>>(sql: string, params: SqlParam[] = []): Promise<T[]> {
+    const res = await this.pool.query(toPostgresParams(sql), params);
+    return res.rows as T[];
+  }
+
+  async execute(sql: string, params: SqlParam[] = []): Promise<{ changes: number }> {
+    const res = await this.pool.query(toPostgresParams(sql), params);
+    return { changes: res.rowCount ?? 0 };
+  }
+
+  async exec(sql: string): Promise<void> {
+    await this.pool.query(sql);
+  }
+
+  async close(): Promise<void> {
+    await this.pool.end();
+  }
+}
+
+export interface CreateDatabaseOptions {
+  dbPath?: string;
+  databaseUrl?: string;
+  directDatabaseUrl?: string;
+}
+
+export async function createDatabase(options: string | CreateDatabaseOptions = {}): Promise<DbClient> {
+  const opts: CreateDatabaseOptions = typeof options === 'string' ? { dbPath: options } : options;
+
+  // Si se solicita explícitamente :memory: o un dbPath específico (pruebas unitarias), usar SQLite.
+  // Si hay DATABASE_URL configurada (Neon Postgres), usar pg.Pool con conexiones pooled y directas para DDL.
+  const databaseUrl = opts.dbPath ? undefined : (opts.databaseUrl ?? process.env.DATABASE_URL);
+
+  if (databaseUrl) {
+    const directUrl = opts.directDatabaseUrl ?? process.env.DATABASE_URL_UNPOOLED ?? databaseUrl;
+    const migrationClient = new PostgresDbClient(directUrl);
+    await initSchema(migrationClient);
+    await migrationClient.close();
+
+    return new PostgresDbClient(databaseUrl);
+  }
+
+  const resolvedPath =
+    opts.dbPath ?? process.env.LOGROTECA_DB_PATH ?? path.join(__dirname, '..', 'logroteca.sqlite');
+  const rawDb = new DatabaseSync(resolvedPath);
+  rawDb.exec('PRAGMA foreign_keys = ON;');
+  rawDb.exec('PRAGMA journal_mode = WAL;');
+  const client = new SqliteDbClient(rawDb);
+  await initSchema(client);
+  return client;
+}
+
+export async function initSchema(db: DbClient): Promise<void> {
+  await db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       username TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
       auth_provider TEXT NOT NULL DEFAULT 'local',
-      role TEXT NOT NULL DEFAULT 'user', -- visitor | user | collaborator | moderator | admin
+      role TEXT NOT NULL DEFAULT 'user',
       status TEXT NOT NULL DEFAULT 'active',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
@@ -30,7 +141,7 @@ export function initSchema(db: DatabaseSync): void {
 
     CREATE TABLE IF NOT EXISTS user_preferences (
       user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-      spoiler_mode TEXT NOT NULL DEFAULT 'hide', -- hide | show | on_demand
+      spoiler_mode TEXT NOT NULL DEFAULT 'hide',
       optimizer_weights TEXT NOT NULL DEFAULT '{"time":1,"playthroughs":30,"repetition":10,"spoilers":15,"difficulty":5}',
       language TEXT NOT NULL DEFAULT 'es',
       theme TEXT NOT NULL DEFAULT 'dark'
@@ -84,7 +195,7 @@ export function initSchema(db: DatabaseSync): void {
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       game_id TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
-      status TEXT NOT NULL DEFAULT 'planning', -- planning | playing | completed
+      status TEXT NOT NULL DEFAULT 'planning',
       added_at TEXT NOT NULL,
       started_at TEXT,
       completed_at TEXT,
@@ -95,9 +206,9 @@ export function initSchema(db: DatabaseSync): void {
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       achievement_id TEXT NOT NULL REFERENCES achievements(id) ON DELETE CASCADE,
-      status TEXT NOT NULL DEFAULT 'locked', -- locked | unlocked
+      status TEXT NOT NULL DEFAULT 'locked',
       unlocked_at TEXT,
-      source TEXT NOT NULL DEFAULT 'manual', -- manual | steam
+      source TEXT NOT NULL DEFAULT 'manual',
       updated_at TEXT NOT NULL,
       UNIQUE(user_id, achievement_id)
     );
@@ -109,7 +220,7 @@ export function initSchema(db: DatabaseSync): void {
       title TEXT NOT NULL,
       language TEXT NOT NULL DEFAULT 'es',
       game_version TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'published', -- draft | pending_review | published | rejected | archived
+      status TEXT NOT NULL DEFAULT 'published',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -143,7 +254,7 @@ export function initSchema(db: DatabaseSync): void {
       description TEXT NOT NULL,
       sequence_hint INTEGER NOT NULL DEFAULT 1,
       estimated_minutes INTEGER NOT NULL DEFAULT 30,
-      spoiler_level TEXT NOT NULL DEFAULT 'none', -- none | mild | major
+      spoiler_level TEXT NOT NULL DEFAULT 'none',
       activity_type TEXT NOT NULL DEFAULT 'story',
       difficulty INTEGER NOT NULL DEFAULT 2,
       requires_extra_playthrough INTEGER NOT NULL DEFAULT 0,
@@ -176,8 +287,8 @@ export function initSchema(db: DatabaseSync): void {
     CREATE TABLE IF NOT EXISTS activity_warnings (
       id TEXT PRIMARY KEY,
       activity_id TEXT NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
-      warning_type TEXT NOT NULL, -- missable | point_of_no_return | buggy | multi_playthrough
-      severity TEXT NOT NULL DEFAULT 'high', -- low | medium | high | critical
+      warning_type TEXT NOT NULL,
+      severity TEXT NOT NULL DEFAULT 'high',
       description TEXT NOT NULL,
       consequence TEXT,
       source_id TEXT REFERENCES guide_sources(id),
@@ -203,7 +314,7 @@ export function initSchema(db: DatabaseSync): void {
       route_id TEXT NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
       activity_id TEXT NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
       step_order INTEGER NOT NULL,
-      status TEXT NOT NULL DEFAULT 'pending', -- pending | in_progress | completed | skipped
+      status TEXT NOT NULL DEFAULT 'pending',
       rationale TEXT NOT NULL,
       actionable_steps TEXT NOT NULL DEFAULT '[]',
       UNIQUE(route_id, step_order)
@@ -223,9 +334,9 @@ export function initSchema(db: DatabaseSync): void {
       id TEXT PRIMARY KEY,
       guide_id TEXT NOT NULL REFERENCES guides(id) ON DELETE CASCADE,
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      contribution_type TEXT NOT NULL, -- correction | warning | source | activity
+      contribution_type TEXT NOT NULL,
       proposed_content TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'pending', -- pending | approved | rejected | changes_requested
+      status TEXT NOT NULL DEFAULT 'pending',
       submitted_at TEXT NOT NULL,
       resolved_at TEXT
     );
@@ -234,7 +345,7 @@ export function initSchema(db: DatabaseSync): void {
       id TEXT PRIMARY KEY,
       contribution_id TEXT NOT NULL REFERENCES guide_contributions(id) ON DELETE CASCADE,
       moderator_id TEXT NOT NULL REFERENCES users(id),
-      action TEXT NOT NULL, -- approve | reject | request_changes
+      action TEXT NOT NULL,
       reason TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
@@ -242,10 +353,21 @@ export function initSchema(db: DatabaseSync): void {
     CREATE TABLE IF NOT EXISTS content_reports (
       id TEXT PRIMARY KEY,
       reporter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      target_type TEXT NOT NULL, -- guide | activity | warning | source
+      target_type TEXT NOT NULL,
       target_id TEXT NOT NULL,
       reason TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'open', -- open | resolved | dismissed
+      status TEXT NOT NULL DEFAULT 'open',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS uploaded_files (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      bucket TEXT NOT NULL,
+      object_key TEXT NOT NULL UNIQUE,
+      filename TEXT NOT NULL,
+      content_type TEXT NOT NULL,
+      size_bytes INTEGER NOT NULL,
       created_at TEXT NOT NULL
     );
 
@@ -260,9 +382,12 @@ export function initSchema(db: DatabaseSync): void {
     );
   `);
 
-  // Migración segura para bases existentes sin perder datos
-  const routeStepCols = db.prepare('PRAGMA table_info(route_steps)').all() as Array<{ name: string }>;
-  if (!routeStepCols.some((c) => c.name === 'actionable_steps')) {
-    db.exec("ALTER TABLE route_steps ADD COLUMN actionable_steps TEXT NOT NULL DEFAULT '[]';");
+  if (db.kind === 'sqlite') {
+    const routeStepCols = await db.queryAll<{ name: string }>('PRAGMA table_info(route_steps)');
+    if (!routeStepCols.some((c) => c.name === 'actionable_steps')) {
+      await db.exec("ALTER TABLE route_steps ADD COLUMN actionable_steps TEXT NOT NULL DEFAULT '[]';");
+    }
+  } else {
+    await db.exec("ALTER TABLE route_steps ADD COLUMN IF NOT EXISTS actionable_steps TEXT NOT NULL DEFAULT '[]';");
   }
 }

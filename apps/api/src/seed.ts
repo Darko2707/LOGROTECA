@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { DatabaseSync } from 'node:sqlite';
+import type { DbClient } from './db.ts';
 import { hashPassword } from './auth.ts';
 import {
   ARK_ACTIVITIES,
@@ -16,6 +16,9 @@ import {
   RE2_DEPS,
   RE2_WARNINGS,
   VERIFIED_DATE,
+  type GuideActivitySeed,
+  type GuideDependencySeed,
+  type GuideWarningSeed,
 } from './seed-guides.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -363,130 +366,96 @@ const BORDERLANDS_ACTIVITIES: Array<{
   },
 ];
 
-function populateBorderlandsGuide(db: DatabaseSync, blVerId: string, blSrcId: string): void {
-  const insertAct = db.prepare(`
-    INSERT INTO activities (id, guide_version_id, title, description, sequence_hint, estimated_minutes, spoiler_level, activity_type, difficulty, requires_extra_playthrough, is_repeatable)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  const insertActAch = db.prepare(`
-    INSERT OR IGNORE INTO activity_achievements (activity_id, achievement_id) VALUES (?, ?)
-  `);
-  const insertSubstep = db.prepare(`
-    INSERT OR REPLACE INTO activity_substeps (id, activity_id, step_order, instruction, achievement_ids)
-    VALUES (?, ?, ?, ?, ?)
-  `);
-  const insertDep = db.prepare(`
-    INSERT OR IGNORE INTO activity_dependencies (activity_id, prerequisite_activity_id, dependency_type, rationale)
-    VALUES (?, ?, ?, ?)
-  `);
-  const insertWarn = db.prepare(`
-    INSERT INTO activity_warnings (id, activity_id, warning_type, severity, description, consequence, source_id, confidence, verified_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
+const BL_GUIDE_ACTIVITIES: GuideActivitySeed[] = BORDERLANDS_ACTIVITIES.map((a) => ({
+  id: a.id,
+  title: a.title,
+  description: a.description,
+  substeps: a.substeps.map((s) => ({
+    instruction: s.instruction,
+    apiNames: s.apiNums.map((n) => `Achievement_${n}`),
+  })),
+  seq: a.seq,
+  minutes: a.minutes,
+  spoiler: a.spoiler,
+  type: a.type,
+  difficulty: a.difficulty,
+  extraPlaythrough: a.extraPlaythrough,
+  repeatable: a.repeatable,
+  apiNames: a.apiNums.map((n) => `Achievement_${n}`),
+}));
 
-  const existingAchs = db
-    .prepare('SELECT id, api_name FROM achievements WHERE game_id = ?')
-    .all('game-bl1') as Array<{ id: string; api_name: string }>;
-  const achByApi = new Map(existingAchs.map((a) => [a.api_name, a.id]));
+const BL_DEPS: GuideDependencySeed[] = [
+  { activityId: 'act-bl-2', prerequisiteId: 'act-bl-1', type: 'hard', rationale: 'Avanza de Arid Badlands hacia New Haven y Rust Commons.' },
+  { activityId: 'act-bl-3', prerequisiteId: 'act-bl-2', type: 'hard', rationale: 'Completa la zona intermedia antes de entrar a Salt Flats y La Cámara.' },
+  { activityId: 'act-bl-5', prerequisiteId: 'act-bl-3', type: 'recommended', rationale: 'La mayoría de Claptraps y experiencia hasta nivel 50 se completan tras la campaña y Recorrido 2.' },
+  { activityId: 'act-bl-8', prerequisiteId: 'act-bl-3', type: 'recommended', rationale: 'Se recomienda terminar la campaña principal antes de iniciar los DLCs.' },
+  { activityId: 'act-bl-9', prerequisiteId: 'act-bl-3', type: 'recommended', rationale: 'Los coliseos largos son más manejables con buen equipo y nivel.' },
+  { activityId: 'act-bl-10', prerequisiteId: 'act-bl-5', type: 'hard', rationale: 'El DLC de Knoxx escala mejor en Recorrido 2/nivel 50+ para llegar a nivel 61.' },
+  { activityId: 'act-bl-11', prerequisiteId: 'act-bl-10', type: 'hard', rationale: 'Bucherax/Crawmerax escala por encima del nivel 61 y requiere completar la historia de Knoxx.' },
+  { activityId: 'act-bl-12', prerequisiteId: 'act-bl-3', type: 'recommended', rationale: 'La historia de la Robolución parodia jefes previos de la campaña y los DLCs anteriores.' },
+];
 
-  for (const act of BORDERLANDS_ACTIVITIES) {
-    insertAct.run(
-      act.id,
-      blVerId,
-      act.title,
-      act.description,
-      act.seq,
-      act.minutes,
-      act.spoiler,
-      act.type,
-      act.difficulty,
-      act.extraPlaythrough,
-      act.repeatable
-    );
-    for (const n of act.apiNums) {
-      const achId = achByApi.get(`Achievement_${n}`);
-      if (achId) insertActAch.run(act.id, achId);
-    }
-    act.substeps.forEach((sub, idx) => {
-      const achIds = sub.apiNums
-        .map((n) => achByApi.get(`Achievement_${n}`))
-        .filter((id): id is string => Boolean(id));
-      insertSubstep.run(
-        `${act.id}-sub-${idx + 1}`,
-        act.id,
-        idx + 1,
-        sub.instruction,
-        JSON.stringify(achIds)
-      );
-    });
-  }
+const BL_WARNINGS: GuideWarningSeed[] = [
+  { id: 'warn-bl-1', activityId: 'act-bl-10', warningType: 'buggy', severity: 'medium', description: 'En el DLC de General Knoxx la misión "Super-Marcus Sweep" puede bloquear permanentemente la puerta de la armería si se completan objetivos fuera de orden o en co-op.', consequence: 'Bloquea completar todas las misiones ("Concluyente") en ese recorrido.', confidence: 'high' },
+  { id: 'warn-bl-2', activityId: 'act-bl-8', warningType: 'missable', severity: 'low', description: 'La misión "¡Seeeeeeeeeesoooos!" requiere entregar decenas de cerebros en múltiples fases; actívala antes de limpiar Jakobs Cove para no repetir zonas.', consequence: 'Obliga a farmear zombis adicionales si se acepta al final.', confidence: 'high' },
+  { id: 'warn-bl-3', activityId: 'act-bl-9', warningType: 'multi_playthrough', severity: 'medium', description: 'El logro "Gran Torneo" exige completar los 3 coliseos largos (20 rondas cada uno) con el mismo personaje.', consequence: 'No cuenta si repartes los coliseos entre personajes distintos.', confidence: 'high' },
+  { id: 'warn-bl-4', activityId: 'act-bl-12', warningType: 'missable', severity: 'medium', description: 'Los coleccionables aleatorios de "El coleccionista" (bragas, pizzas, bobbleheads) y latas de aceite se farmean mucho más rápido dejando vivo al jefe final MINAC para que genere Claptraps infinitos.', consequence: 'Si matas a MINAC antes de tiempo tendrás que farmear más lento en otras zonas.', confidence: 'high' },
+];
 
-  insertDep.run('act-bl-2', 'act-bl-1', 'hard', 'Avanza de Arid Badlands hacia New Haven y Rust Commons.');
-  insertDep.run('act-bl-3', 'act-bl-2', 'hard', 'Completa la zona intermedia antes de entrar a Salt Flats y La Cámara.');
-  insertDep.run('act-bl-5', 'act-bl-3', 'recommended', 'La mayoría de Claptraps y experiencia hasta nivel 50 se completan tras la campaña y Recorrido 2.');
-  insertDep.run('act-bl-8', 'act-bl-3', 'recommended', 'Se recomienda terminar la campaña principal antes de iniciar los DLCs.');
-  insertDep.run('act-bl-9', 'act-bl-3', 'recommended', 'Los coliseos largos son más manejables con buen equipo y nivel.');
-  insertDep.run('act-bl-10', 'act-bl-5', 'hard', 'El DLC de Knoxx escala mejor en Recorrido 2/nivel 50+ para llegar a nivel 61.');
-  insertDep.run('act-bl-11', 'act-bl-10', 'hard', 'Bucherax/Crawmerax escala por encima del nivel 61 y requiere completar la historia de Knoxx.');
-  insertDep.run('act-bl-12', 'act-bl-3', 'recommended', 'La historia de la Robolución parodia jefes previos de la campaña y los DLCs anteriores.');
-
-  insertWarn.run('warn-bl-1', 'act-bl-10', 'buggy', 'medium', 'En el DLC de General Knoxx la misión "Super-Marcus Sweep" puede bloquear permanentemente la puerta de la armería si se completan objetivos fuera de orden o en co-op.', 'Bloquea completar todas las misiones ("Concluyente") en ese recorrido.', blSrcId, 'high', VERIFIED_DATE);
-  insertWarn.run('warn-bl-2', 'act-bl-8', 'missable', 'low', 'La misión "¡Seeeeeeeeeesoooos!" requiere entregar decenas de cerebros en múltiples fases; actívala antes de limpiar Jakobs Cove para no repetir zonas.', 'Obliga a farmear zombis adicionales si se acepta al final.', blSrcId, 'high', VERIFIED_DATE);
-  insertWarn.run('warn-bl-3', 'act-bl-9', 'multi_playthrough', 'medium', 'El logro "Gran Torneo" exige completar los 3 coliseos largos (20 rondas cada uno) con el mismo personaje.', 'No cuenta si repartes los coliseos entre personajes distintos.', blSrcId, 'high', VERIFIED_DATE);
-  insertWarn.run('warn-bl-4', 'act-bl-12', 'missable', 'medium', 'Los coleccionables aleatorios de "El coleccionista" (bragas, pizzas, bobbleheads) y latas de aceite se farmean mucho más rápido dejando vivo al jefe final MINAC para que genere Claptraps infinitos.', 'Si matas a MINAC antes de tiempo tendrás que farmear más lento en otras zonas.', blSrcId, 'high', VERIFIED_DATE);
+async function populateBorderlandsGuide(db: DbClient, blVerId: string, blSrcId: string): Promise<void> {
+  await populateStructuredGuide(db, 'game-bl1', blVerId, blSrcId, BL_GUIDE_ACTIVITIES, BL_DEPS, BL_WARNINGS);
 }
 
-export function seedDatabase(db: DatabaseSync): void {
-  const existingGames = db.prepare('SELECT COUNT(*) as count FROM games').get() as { count: number };
-  if (existingGames.count > 0) {
+export async function seedDatabase(db: DbClient): Promise<void> {
+  const existingGames = await db.queryOne<{ count: number | string }>('SELECT COUNT(*) as count FROM games');
+  if (Number(existingGames?.count ?? 0) > 0) {
     // Actualización idempotente para bases existentes (conserva usuarios y progreso como Darko)
-    const blCount = db
-      .prepare('SELECT COUNT(*) as count FROM activities WHERE guide_version_id = ?')
-      .get('gver-bl1-1') as { count: number };
-    if (blCount.count > 0 && blCount.count < 12) {
-      db.prepare('DELETE FROM activities WHERE guide_version_id = ?').run('gver-bl1-1');
-      populateBorderlandsGuide(db, 'gver-bl1-1', 'src-bl1-1');
+    const blCountRow = await db.queryOne<{ count: number | string }>(
+      'SELECT COUNT(*) as count FROM activities WHERE guide_version_id = ?',
+      ['gver-bl1-1']
+    );
+    const blCount = Number(blCountRow?.count ?? 0);
+    if (blCount < 12) {
+      await db.execute('DELETE FROM activities WHERE guide_version_id = ?', ['gver-bl1-1']);
+      await populateBorderlandsGuide(db, 'gver-bl1-1', 'src-bl1-1');
     } else {
-      const firstAct = db
-        .prepare('SELECT description FROM activities WHERE id = ?')
-        .get('act-bl-1') as { description: string } | undefined;
+      const firstAct = await db.queryOne<{ description: string }>(
+        'SELECT description FROM activities WHERE id = ?',
+        ['act-bl-1']
+      );
       if (firstAct && !firstAct.description.startsWith('Mapa:')) {
-        const updateDesc = db.prepare('UPDATE activities SET description = ? WHERE id = ?');
         for (const act of BORDERLANDS_ACTIVITIES) {
-          updateDesc.run(act.description, act.id);
+          await db.execute('UPDATE activities SET description = ? WHERE id = ?', [act.description, act.id]);
         }
       }
-      const subCount = db
-        .prepare("SELECT COUNT(*) as count FROM activity_substeps WHERE activity_id LIKE 'act-bl-%'")
-        .get() as { count: number };
-      if (subCount.count === 0) {
-        const existingAchs = db
-          .prepare('SELECT id, api_name FROM achievements WHERE game_id = ?')
-          .all('game-bl1') as Array<{ id: string; api_name: string }>;
+      const subCountRow = await db.queryOne<{ count: number | string }>(
+        "SELECT COUNT(*) as count FROM activity_substeps WHERE activity_id LIKE 'act-bl-%'"
+      );
+      if (Number(subCountRow?.count ?? 0) === 0) {
+        const existingAchs = await db.queryAll<{ id: string; api_name: string }>(
+          'SELECT id, api_name FROM achievements WHERE game_id = ?',
+          ['game-bl1']
+        );
         const achByApi = new Map(existingAchs.map((a) => [a.api_name, a.id]));
-        const insertSubstep = db.prepare(`
-          INSERT OR REPLACE INTO activity_substeps (id, activity_id, step_order, instruction, achievement_ids)
-          VALUES (?, ?, ?, ?, ?)
-        `);
         for (const act of BORDERLANDS_ACTIVITIES) {
-          act.substeps.forEach((sub, idx) => {
+          for (let idx = 0; idx < act.substeps.length; idx++) {
+            const sub = act.substeps[idx];
             const achIds = sub.apiNums
               .map((n) => achByApi.get(`Achievement_${n}`))
               .filter((id): id is string => Boolean(id));
-            insertSubstep.run(
-              `${act.id}-sub-${idx + 1}`,
-              act.id,
-              idx + 1,
-              sub.instruction,
-              JSON.stringify(achIds)
+            await db.execute(
+              `INSERT INTO activity_substeps (id, activity_id, step_order, instruction, achievement_ids)
+               VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT (id) DO UPDATE SET step_order = excluded.step_order, instruction = excluded.instruction, achievement_ids = excluded.achievement_ids`,
+              [`${act.id}-sub-${idx + 1}`, act.id, idx + 1, sub.instruction, JSON.stringify(achIds)]
             );
-          });
+          }
         }
       }
     }
 
     // Migración idempotente para FNV, RE2 y ARK si la base ya existía sin substeps
-    const ensureStructured = (
+    const ensureStructured = async (
       gameId: string,
       verId: string,
       srcId: string,
@@ -495,18 +464,19 @@ export function seedDatabase(db: DatabaseSync): void {
       deps: typeof FNV_DEPS,
       warnings: typeof FNV_WARNINGS
     ) => {
-      const subCnt = db
-        .prepare('SELECT COUNT(*) as count FROM activity_substeps WHERE activity_id LIKE ?')
-        .get(`${prefix}%`) as { count: number };
-      if (subCnt.count === 0) {
-        db.prepare('DELETE FROM activities WHERE guide_version_id = ?').run(verId);
-        populateStructuredGuide(db, gameId, verId, srcId, acts, deps, warnings);
+      const subCntRow = await db.queryOne<{ count: number | string }>(
+        'SELECT COUNT(*) as count FROM activity_substeps WHERE activity_id LIKE ?',
+        [`${prefix}%`]
+      );
+      if (Number(subCntRow?.count ?? 0) === 0) {
+        await db.execute('DELETE FROM activities WHERE guide_version_id = ?', [verId]);
+        await populateStructuredGuide(db, gameId, verId, srcId, acts, deps, warnings);
       }
     };
 
-    ensureStructured('game-fnv', 'gver-fnv-1', 'src-fnv-1', 'act-fnv-', FNV_ACTIVITIES, FNV_DEPS, FNV_WARNINGS);
-    ensureStructured('game-re2', 'gver-re2-1', 'src-re2-1', 'act-re2-', RE2_ACTIVITIES, RE2_DEPS, RE2_WARNINGS);
-    ensureStructured('game-ark', 'gver-ark-1', 'src-ark-1', 'act-ark-', ARK_ACTIVITIES, ARK_DEPS, ARK_WARNINGS);
+    await ensureStructured('game-fnv', 'gver-fnv-1', 'src-fnv-1', 'act-fnv-', FNV_ACTIVITIES, FNV_DEPS, FNV_WARNINGS);
+    await ensureStructured('game-re2', 'gver-re2-1', 'src-re2-1', 'act-re2-', RE2_ACTIVITIES, RE2_DEPS, RE2_WARNINGS);
+    await ensureStructured('game-ark', 'gver-ark-1', 'src-ark-1', 'act-ark-', ARK_ACTIVITIES, ARK_DEPS, ARK_WARNINGS);
     return;
   }
 
@@ -517,80 +487,86 @@ export function seedDatabase(db: DatabaseSync): void {
   const modId = 'usr-mod-demo';
   const collabId = 'usr-collab-demo';
 
-  const insertUser = db.prepare(`
-    INSERT INTO users (id, username, email, password_hash, auth_provider, role, status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, 'local', ?, 'active', ?, ?)
-  `);
-  const insertPrefs = db.prepare(`
-    INSERT INTO user_preferences (user_id, spoiler_mode, optimizer_weights, language, theme)
-    VALUES (?, ?, ?, 'es', 'dark')
-  `);
+  await db.execute(
+    `INSERT INTO users (id, username, email, password_hash, auth_provider, role, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 'local', ?, 'active', ?, ?)`,
+    [playerId, 'CazadorDemo', 'jugador@logroteca.dev', hashPassword('Logroteca2026!'), 'user', now, now]
+  );
+  await db.execute(
+    `INSERT INTO user_preferences (user_id, spoiler_mode, optimizer_weights, language, theme)
+     VALUES (?, ?, ?, 'es', 'dark')`,
+    [playerId, 'hide', JSON.stringify({ time: 1, playthroughs: 30, repetition: 10, spoilers: 20, difficulty: 5 })]
+  );
 
-  insertUser.run(playerId, 'CazadorDemo', 'jugador@logroteca.dev', hashPassword('Logroteca2026!'), 'user', now, now);
-  insertPrefs.run(playerId, 'hide', JSON.stringify({ time: 1, playthroughs: 30, repetition: 10, spoilers: 20, difficulty: 5 }));
+  await db.execute(
+    `INSERT INTO users (id, username, email, password_hash, auth_provider, role, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 'local', ?, 'active', ?, ?)`,
+    [collabId, 'GuiaColaborador', 'colaborador@logroteca.dev', hashPassword('Colaborador2026!'), 'collaborator', now, now]
+  );
+  await db.execute(
+    `INSERT INTO user_preferences (user_id, spoiler_mode, optimizer_weights, language, theme)
+     VALUES (?, ?, ?, 'es', 'dark')`,
+    [collabId, 'show', JSON.stringify({ time: 1, playthroughs: 30, repetition: 10, spoilers: 5, difficulty: 5 })]
+  );
 
-  insertUser.run(collabId, 'GuiaColaborador', 'colaborador@logroteca.dev', hashPassword('Colaborador2026!'), 'collaborator', now, now);
-  insertPrefs.run(collabId, 'show', JSON.stringify({ time: 1, playthroughs: 30, repetition: 10, spoilers: 5, difficulty: 5 }));
+  await db.execute(
+    `INSERT INTO users (id, username, email, password_hash, auth_provider, role, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 'local', ?, 'active', ?, ?)`,
+    [modId, 'ModeradorLogroteca', 'moderador@logroteca.dev', hashPassword('Moderador2026!'), 'moderator', now, now]
+  );
+  await db.execute(
+    `INSERT INTO user_preferences (user_id, spoiler_mode, optimizer_weights, language, theme)
+     VALUES (?, ?, ?, 'es', 'dark')`,
+    [modId, 'show', JSON.stringify({ time: 1, playthroughs: 30, repetition: 10, spoilers: 5, difficulty: 5 })]
+  );
 
-  insertUser.run(modId, 'ModeradorLogroteca', 'moderador@logroteca.dev', hashPassword('Moderador2026!'), 'moderator', now, now);
-  insertPrefs.run(modId, 'show', JSON.stringify({ time: 1, playthroughs: 30, repetition: 10, spoilers: 5, difficulty: 5 }));
+  const insertGame = (id: string, appId: number, title: string, desc: string, cover: string, releaseDate: string) =>
+    db.execute(
+      `INSERT INTO games (id, steam_app_id, title, description, cover_url, release_date, platform, catalog_status)
+       VALUES (?, ?, ?, ?, ?, ?, 'Steam (Windows)', 'published')`,
+      [id, appId, title, desc, cover, releaseDate]
+    );
 
-  const insertGame = db.prepare(`
-    INSERT INTO games (id, steam_app_id, title, description, cover_url, release_date, platform, catalog_status)
-    VALUES (?, ?, ?, ?, ?, ?, 'Steam (Windows)', 'published')
-  `);
-  const insertDlc = db.prepare(`
-    INSERT INTO game_dlc (id, game_id, steam_app_id, title, is_required, is_included_in_base)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `);
-  const insertAch = db.prepare(`
-    INSERT INTO achievements (id, game_id, api_name, title, description, icon_url, hidden)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `);
-  const insertGuide = db.prepare(`
-    INSERT INTO guides (id, game_id, creator_id, title, language, game_version, status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, 'es', ?, 'published', ?, ?)
-  `);
-  const insertGuideVer = db.prepare(`
-    INSERT INTO guide_versions (id, guide_id, version_number, change_summary, editor_id, reviewed_by, published_at, status)
-    VALUES (?, ?, 1, 'Versión inicial auditada contra Steam y guías verificadas', ?, ?, ?, 'published')
-  `);
-  const insertSource = db.prepare(`
-    INSERT INTO guide_sources (id, guide_version_id, url, source_title, author_name, license_note, verified_at, source_type)
-    VALUES (?, ?, ?, ?, ?, 'Referencia documentada con atribución', ?, 'community')
-  `);
-  const insertAct = db.prepare(`
-    INSERT INTO activities (id, guide_version_id, title, description, sequence_hint, estimated_minutes, spoiler_level, activity_type, difficulty, requires_extra_playthrough, is_repeatable)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  const insertActAch = db.prepare(`
-    INSERT INTO activity_achievements (activity_id, achievement_id) VALUES (?, ?)
-  `);
-  const insertDep = db.prepare(`
-    INSERT INTO activity_dependencies (activity_id, prerequisite_activity_id, dependency_type, rationale)
-    VALUES (?, ?, ?, ?)
-  `);
-  const insertWarn = db.prepare(`
-    INSERT INTO activity_warnings (id, activity_id, warning_type, severity, description, consequence, source_id, confidence, verified_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
+  const insertDlc = (id: string, gameId: string, appId: number | null, title: string, isReq: number, isBase: number) =>
+    db.execute(
+      `INSERT INTO game_dlc (id, game_id, steam_app_id, title, is_required, is_included_in_base)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [id, gameId, appId, title, isReq, isBase]
+    );
 
-  const seedGameAchievements = (gameId: string, prefix: string, coverUrl: string): string[] => {
+  const insertGuide = (id: string, gameId: string, creatorId: string, title: string, ver: string) =>
+    db.execute(
+      `INSERT INTO guides (id, game_id, creator_id, title, language, game_version, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'es', ?, 'published', ?, ?)`,
+      [id, gameId, creatorId, title, ver, now, now]
+    );
+
+  const insertGuideVer = (id: string, guideId: string, editorId: string, reviewerId: string) =>
+    db.execute(
+      `INSERT INTO guide_versions (id, guide_id, version_number, change_summary, editor_id, reviewed_by, published_at, status)
+       VALUES (?, ?, 1, 'Versión inicial auditada contra Steam y guías verificadas', ?, ?, ?, 'published')`,
+      [id, guideId, editorId, reviewerId, VERIFIED_DATE]
+    );
+
+  const insertSource = (id: string, verId: string, url: string, title: string, author: string) =>
+    db.execute(
+      `INSERT INTO guide_sources (id, guide_version_id, url, source_title, author_name, license_note, verified_at, source_type)
+       VALUES (?, ?, ?, ?, ?, 'Referencia documentada con atribución', ?, 'community')`,
+      [id, verId, url, title, author, VERIFIED_DATE]
+    );
+
+  const seedGameAchievements = async (gameId: string, prefix: string, coverUrl: string): Promise<string[]> => {
     const entries = steamData[gameId]?.achievements ?? [];
-    const createdIds: string[] = [];
-    for (const ach of entries) {
-      const id = `ach-${prefix}-${ach.apiName}`;
-      insertAch.run(
-        id,
-        gameId,
-        ach.apiName,
-        ach.title,
-        ach.description,
-        ach.iconUrl ?? coverUrl,
-        ach.hidden ?? 0
-      );
-      createdIds.push(id);
-    }
+    const createdIds = entries.map((ach) => `ach-${prefix}-${ach.apiName}`);
+    await Promise.all(
+      entries.map((ach, idx) =>
+        db.execute(
+          `INSERT INTO achievements (id, game_id, api_name, title, description, icon_url, hidden)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [createdIds[idx], gameId, ach.apiName, ach.title, ach.description, ach.iconUrl ?? coverUrl, ach.hidden ?? 0]
+        )
+      )
+    );
     return createdIds;
   };
 
@@ -599,7 +575,7 @@ export function seedDatabase(db: DatabaseSync): void {
   // =========================================================================
   const fnvId = 'game-fnv';
   const fnvCover = 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/22380/header.jpg';
-  insertGame.run(
+  await insertGame(
     fnvId,
     22380,
     'Fallout: New Vegas',
@@ -607,29 +583,29 @@ export function seedDatabase(db: DatabaseSync): void {
     fnvCover,
     '2010-10-19'
   );
-  insertDlc.run('dlc-fnv-1', fnvId, 72730, 'Dead Money', 1, 0);
-  insertDlc.run('dlc-fnv-2', fnvId, 72740, 'Honest Hearts', 1, 0);
-  insertDlc.run('dlc-fnv-3', fnvId, 72750, 'Old World Blues', 1, 0);
-  insertDlc.run('dlc-fnv-4', fnvId, 72760, 'Lonesome Road', 1, 0);
-  insertDlc.run('dlc-fnv-5', fnvId, 22470, "Gun Runners' Arsenal", 1, 0);
+  await insertDlc('dlc-fnv-1', fnvId, 72730, 'Dead Money', 1, 0);
+  await insertDlc('dlc-fnv-2', fnvId, 72740, 'Honest Hearts', 1, 0);
+  await insertDlc('dlc-fnv-3', fnvId, 72750, 'Old World Blues', 1, 0);
+  await insertDlc('dlc-fnv-4', fnvId, 72760, 'Lonesome Road', 1, 0);
+  await insertDlc('dlc-fnv-5', fnvId, 22470, "Gun Runners' Arsenal", 1, 0);
 
-  const fnvAchIds = seedGameAchievements(fnvId, 'fnv', fnvCover);
+  const fnvAchIds = await seedGameAchievements(fnvId, 'fnv', fnvCover);
 
   const fnvGuideId = 'guide-fnv-1';
   const fnvVerId = 'gver-fnv-1';
   const fnvSrcId = 'src-fnv-1';
-  insertGuide.run(fnvGuideId, fnvId, collabId, 'Guía 100% Completa: Facciones, Hardcore, GRA y 4 DLCs (75 logros)', '1.4.0.525', now, now);
-  insertGuideVer.run(fnvVerId, fnvGuideId, collabId, modId, VERIFIED_DATE);
-  insertSource.run(fnvSrcId, fnvVerId, 'https://fallout.fandom.com/wiki/Fallout:_New_Vegas_achievements', 'Fallout Wiki - Achievements & Faction Cutoffs', 'Equipo Logroteca', VERIFIED_DATE);
+  await insertGuide(fnvGuideId, fnvId, collabId, 'Guía 100% Completa: Facciones, Hardcore, GRA y 4 DLCs (75 logros)', '1.4.0.525');
+  await insertGuideVer(fnvVerId, fnvGuideId, collabId, modId);
+  await insertSource(fnvSrcId, fnvVerId, 'https://fallout.fandom.com/wiki/Fallout:_New_Vegas_achievements', 'Fallout Wiki - Achievements & Faction Cutoffs', 'Equipo Logroteca');
 
-  populateStructuredGuide(db, fnvId, fnvVerId, fnvSrcId, FNV_ACTIVITIES, FNV_DEPS, FNV_WARNINGS);
+  await populateStructuredGuide(db, fnvId, fnvVerId, fnvSrcId, FNV_ACTIVITIES, FNV_DEPS, FNV_WARNINGS);
 
   // =========================================================================
   // 2. RESIDENT EVIL 2 (883710) — 44 logros reales + actividades separadas
   // =========================================================================
   const re2Id = 'game-re2';
   const re2Cover = 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/883710/header.jpg';
-  insertGame.run(
+  await insertGame(
     re2Id,
     883710,
     'Resident Evil 2',
@@ -637,26 +613,25 @@ export function seedDatabase(db: DatabaseSync): void {
     re2Cover,
     '2019-01-25'
   );
-  // The Ghost Survivors fue actualización gratuita integrada en los 44 logros base (steam_app_id = NULL)
-  insertDlc.run('dlc-re2-1', re2Id, null, 'The Ghost Survivors (Actualización gratuita)', 1, 1);
+  await insertDlc('dlc-re2-1', re2Id, null, 'The Ghost Survivors (Actualización gratuita)', 1, 1);
 
-  const re2AchIds = seedGameAchievements(re2Id, 're2', re2Cover);
+  await seedGameAchievements(re2Id, 're2', re2Cover);
 
   const re2GuideId = 'guide-re2-1';
   const re2VerId = 'gver-re2-1';
   const re2SrcId = 'src-re2-1';
-  insertGuide.run(re2GuideId, re2Id, collabId, 'Guía 100% Completa: Leon/Claire, Rango S, Frugal+Minimalista y Modos Extra (44 logros)', 'Build 2023-DX12', now, now);
-  insertGuideVer.run(re2VerId, re2GuideId, collabId, modId, VERIFIED_DATE);
-  insertSource.run(re2SrcId, re2VerId, 'https://residentevil.fandom.com/wiki/Resident_Evil_2_(2019)_achievements', 'RE2 Remake Achievement & S-Rank Requirements', 'Equipo Logroteca', VERIFIED_DATE);
+  await insertGuide(re2GuideId, re2Id, collabId, 'Guía 100% Completa: Leon/Claire, Rango S, Frugal+Minimalista y Modos Extra (44 logros)', 'Build 2023-DX12');
+  await insertGuideVer(re2VerId, re2GuideId, collabId, modId);
+  await insertSource(re2SrcId, re2VerId, 'https://residentevil.fandom.com/wiki/Resident_Evil_2_(2019)_achievements', 'RE2 Remake Achievement & S-Rank Requirements', 'Equipo Logroteca');
 
-  populateStructuredGuide(db, re2Id, re2VerId, re2SrcId, RE2_ACTIVITIES, RE2_DEPS, RE2_WARNINGS);
+  await populateStructuredGuide(db, re2Id, re2VerId, re2SrcId, RE2_ACTIVITIES, RE2_DEPS, RE2_WARNINGS);
 
   // =========================================================================
   // 3. BORDERLANDS GAME OF THE YEAR ENHANCED (729040) — 80 logros reales
   // =========================================================================
   const blId = 'game-bl1';
   const blCover = 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/729040/header.jpg';
-  insertGame.run(
+  await insertGame(
     blId,
     729040,
     'Borderlands Game of the Year Enhanced',
@@ -664,29 +639,28 @@ export function seedDatabase(db: DatabaseSync): void {
     blCover,
     '2019-04-03'
   );
-  // En Steam AppID 729040 no tiene AppIDs de DLC separados: las 4 expansiones vienen integradas
-  insertDlc.run('dlc-bl1-1', blId, null, 'The Zombie Island of Dr. Ned (Integrado)', 1, 1);
-  insertDlc.run('dlc-bl1-2', blId, null, "Mad Moxxi's Underdome Riot (Integrado)", 1, 1);
-  insertDlc.run('dlc-bl1-3', blId, null, 'The Secret Armory of General Knoxx (Integrado)', 1, 1);
-  insertDlc.run('dlc-bl1-4', blId, null, "Claptrap's New Robot Revolution (Integrado)", 1, 1);
+  await insertDlc('dlc-bl1-1', blId, null, 'The Zombie Island of Dr. Ned (Integrado)', 1, 1);
+  await insertDlc('dlc-bl1-2', blId, null, "Mad Moxxi's Underdome Riot (Integrado)", 1, 1);
+  await insertDlc('dlc-bl1-3', blId, null, 'The Secret Armory of General Knoxx (Integrado)', 1, 1);
+  await insertDlc('dlc-bl1-4', blId, null, "Claptrap's New Robot Revolution (Integrado)", 1, 1);
 
-  const blAchIds = seedGameAchievements(blId, 'bl1', blCover);
+  await seedGameAchievements(blId, 'bl1', blCover);
 
   const blGuideId = 'guide-bl1-1';
   const blVerId = 'gver-bl1-1';
   const blSrcId = 'src-bl1-1';
-  insertGuide.run(blGuideId, blId, collabId, 'Guía 100% Completa: Campaña + 4 Expansiones (80 logros)', 'Enhanced 1.1', now, now);
-  insertGuideVer.run(blVerId, blGuideId, collabId, modId, VERIFIED_DATE);
-  insertSource.run(blSrcId, blVerId, 'https://borderlands.fandom.com/wiki/Borderlands_achievements', 'Borderlands Wiki - GOTY Enhanced Achievements', 'Equipo Logroteca', VERIFIED_DATE);
+  await insertGuide(blGuideId, blId, collabId, 'Guía 100% Completa: Campaña + 4 Expansiones (80 logros)', 'Enhanced 1.1');
+  await insertGuideVer(blVerId, blGuideId, collabId, modId);
+  await insertSource(blSrcId, blVerId, 'https://borderlands.fandom.com/wiki/Borderlands_achievements', 'Borderlands Wiki - GOTY Enhanced Achievements', 'Equipo Logroteca');
 
-  populateBorderlandsGuide(db, blVerId, blSrcId);
+  await populateBorderlandsGuide(db, blVerId, blSrcId);
 
   // =========================================================================
   // 4. ARK: SURVIVAL ASCENDED (2399830) — 32 logros reales + advertencia cruzada
   // =========================================================================
   const arkId = 'game-ark';
   const arkCover = 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2399830/header.jpg';
-  insertGame.run(
+  await insertGame(
     arkId,
     2399830,
     'ARK: Survival Ascended',
@@ -695,48 +669,52 @@ export function seedDatabase(db: DatabaseSync): void {
     '2023-10-25'
   );
 
-  const arkAchIds = seedGameAchievements(arkId, 'ark', arkCover);
+  await seedGameAchievements(arkId, 'ark', arkCover);
 
   const arkGuideId = 'guide-ark-1';
   const arkVerId = 'gver-ark-1';
   const arkSrcId = 'src-ark-1';
-  insertGuide.run(arkGuideId, arkId, collabId, 'Guía 100% Completa: The Island, Cuevas, Guardianes y Ascensión (32 logros)', 'UE5.4', now, now);
-  insertGuideVer.run(arkVerId, arkGuideId, collabId, modId, VERIFIED_DATE);
-  insertSource.run(arkSrcId, arkVerId, 'https://ark.wiki.gg/wiki/Achievements', 'ARK Wiki - Achievements & Bosses', 'Equipo Logroteca', VERIFIED_DATE);
+  await insertGuide(arkGuideId, arkId, collabId, 'Guía 100% Completa: The Island, Cuevas, Guardianes y Ascensión (32 logros)', 'UE5.4');
+  await insertGuideVer(arkVerId, arkGuideId, collabId, modId);
+  await insertSource(arkSrcId, arkVerId, 'https://ark.wiki.gg/wiki/Achievements', 'ARK Wiki - Achievements & Bosses', 'Equipo Logroteca');
 
-  populateStructuredGuide(db, arkId, arkVerId, arkSrcId, ARK_ACTIVITIES, ARK_DEPS, ARK_WARNINGS);
+  await populateStructuredGuide(db, arkId, arkVerId, arkSrcId, ARK_ACTIVITIES, ARK_DEPS, ARK_WARNINGS);
 
   // Biblioteca inicial de demostración para CazadorDemo
-  db.prepare(`
-    INSERT INTO user_games (id, user_id, game_id, status, added_at, started_at)
-    VALUES ('ug-demo-1', ?, ?, 'playing', ?, ?)
-  `).run(playerId, fnvId, now, now);
-
-  if (fnvAchIds.length > 0) {
-    db.prepare(`
-      INSERT INTO achievement_progress (id, user_id, achievement_id, status, unlocked_at, source, updated_at)
-      VALUES ('ap-demo-1', ?, ?, 'unlocked', ?, 'manual', ?)
-    `).run(playerId, fnvAchIds[0], now, now);
-  }
-
-  db.prepare(`
-    INSERT INTO guide_contributions (id, guide_id, user_id, contribution_type, proposed_content, status, submitted_at)
-    VALUES (?, ?, ?, 'warning', ?, 'pending', ?)
-  `).run(
-    'contrib-demo-1',
-    fnvGuideId,
-    collabId,
-    JSON.stringify({
-      activityId: 'act-fnv-2',
-      title: 'Advertencia de reputación en The Tops',
-      description: 'Evita atacar a miembros de la RNC antes de recibir el indulto al salir del casino The Tops.',
-      sourceUrl: 'https://fallout.fandom.com/wiki/Render_Unto_Caesar',
-    }),
-    now
+  await db.execute(
+    `INSERT INTO user_games (id, user_id, game_id, status, added_at, started_at)
+     VALUES ('ug-demo-1', ?, ?, 'playing', ?, ?)`,
+    [playerId, fnvId, now, now]
   );
 
-  db.prepare(`
-    INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id, metadata, created_at)
-    VALUES (?, ?, 'seed_initialized', 'system', 'logroteca', '{"pilotGames":4,"achievements":231}', ?)
-  `).run(crypto.randomUUID(), modId, now);
+  if (fnvAchIds.length > 0) {
+    await db.execute(
+      `INSERT INTO achievement_progress (id, user_id, achievement_id, status, unlocked_at, source, updated_at)
+       VALUES ('ap-demo-1', ?, ?, 'unlocked', ?, 'manual', ?)`,
+      [playerId, fnvAchIds[0], now, now]
+    );
+  }
+
+  await db.execute(
+    `INSERT INTO guide_contributions (id, guide_id, user_id, contribution_type, proposed_content, status, submitted_at)
+     VALUES (?, ?, ?, 'warning', ?, 'pending', ?)`,
+    [
+      'contrib-demo-1',
+      fnvGuideId,
+      collabId,
+      JSON.stringify({
+        activityId: 'act-fnv-2',
+        title: 'Advertencia de reputación en The Tops',
+        description: 'Evita atacar a miembros de la RNC antes de recibir el indulto al salir del casino The Tops.',
+        sourceUrl: 'https://fallout.fandom.com/wiki/Render_Unto_Caesar',
+      }),
+      now,
+    ]
+  );
+
+  await db.execute(
+    `INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id, metadata, created_at)
+     VALUES (?, ?, 'seed_initialized', 'system', 'logroteca', '{"pilotGames":4,"achievements":231}', ?)`,
+    [crypto.randomUUID(), modId, now]
+  );
 }

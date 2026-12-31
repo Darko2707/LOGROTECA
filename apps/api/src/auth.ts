@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { DatabaseSync } from 'node:sqlite';
+import type { DbClient } from './db.ts';
 
 const TOKEN_SECRET = process.env.LOGROTECA_SECRET ?? 'logroteca-dev-secret-2026-change-in-prod';
 
@@ -62,27 +62,31 @@ export function verifyToken(token: string): AuthUser | null {
   }
 }
 
-export function getOptionalUser(request: FastifyRequest, db: DatabaseSync): AuthUser | null {
+export async function getOptionalUser(request: FastifyRequest, db: DbClient): Promise<AuthUser | null> {
   const authHeader = request.headers.authorization;
   if (!authHeader?.startsWith('Bearer ')) return null;
   const token = authHeader.slice(7).trim();
   const payload = verifyToken(token);
   if (!payload) return null;
 
-  const row = db
-    .prepare('SELECT id, username, email, role, status FROM users WHERE id = ?')
-    .get(payload.id) as { id: string; username: string; email: string; role: string; status: string } | undefined;
+  const row = await db.queryOne<{
+    id: string;
+    username: string;
+    email: string;
+    role: string;
+    status: string;
+  }>('SELECT id, username, email, role, status FROM users WHERE id = ?', [payload.id]);
 
   if (!row || row.status !== 'active') return null;
   return { id: row.id, username: row.username, email: row.email, role: row.role };
 }
 
-export function requireAuth(
+export async function requireAuth(
   request: FastifyRequest,
   reply: FastifyReply,
-  db: DatabaseSync
-): AuthUser | null {
-  const user = getOptionalUser(request, db);
+  db: DbClient
+): Promise<AuthUser | null> {
+  const user = await getOptionalUser(request, db);
   if (!user) {
     reply.code(401).send({ error: 'Autenticación requerida.' });
     return null;

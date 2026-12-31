@@ -4,7 +4,7 @@ import { createDatabase } from './db.ts';
 import { buildApp } from './server.ts';
 
 describe('Logroteca API', async () => {
-  const db = createDatabase(':memory:');
+  const db = await createDatabase(':memory:');
   const app = await buildApp({ db });
 
   it('CA-01: visitante busca un juego piloto en el catálogo', async () => {
@@ -224,34 +224,28 @@ describe('Logroteca API', async () => {
   });
 
   it('Anexo B: valida conteos reales de logros, ausencia de prefijos de prueba y DLCs sin AppIDs ficticios', async () => {
-    const counts = db
-      .prepare(
-        `SELECT g.steam_app_id, COUNT(a.id) as cnt
-         FROM games g LEFT JOIN achievements a ON a.game_id = g.id
-         GROUP BY g.id`
-      )
-      .all() as Array<{ steam_app_id: number; cnt: number }>;
+    const counts = await db.queryAll<{ steam_app_id: number; cnt: number | string }>(
+      `SELECT g.steam_app_id, COUNT(a.id) as cnt
+       FROM games g LEFT JOIN achievements a ON a.game_id = g.id
+       GROUP BY g.id`
+    );
 
-    const countMap = new Map(counts.map((c) => [c.steam_app_id, c.cnt]));
+    const countMap = new Map(counts.map((c) => [c.steam_app_id, Number(c.cnt)]));
     assert.equal(countMap.get(22380), 75);
     assert.equal(countMap.get(883710), 44);
     assert.equal(countMap.get(729040), 80);
     assert.equal(countMap.get(2399830), 32);
 
-    const fakeAchs = db
-      .prepare(
-        `SELECT api_name FROM achievements
-         WHERE api_name LIKE 'FNV_%' OR api_name LIKE 'RE2_%' OR api_name LIKE 'BL_%' OR api_name LIKE 'ARK_%'`
-      )
-      .all();
+    const fakeAchs = await db.queryAll(
+      `SELECT api_name FROM achievements
+       WHERE api_name LIKE 'FNV_%' OR api_name LIKE 'RE2_%' OR api_name LIKE 'BL_%' OR api_name LIKE 'ARK_%'`
+    );
     assert.equal(fakeAchs.length, 0);
 
-    const fakeDlcs = db
-      .prepare(
-        `SELECT id, steam_app_id FROM game_dlc
-         WHERE steam_app_id IN (729041, 729042, 729043, 729044, 920560)`
-      )
-      .all();
+    const fakeDlcs = await db.queryAll(
+      `SELECT id, steam_app_id FROM game_dlc
+       WHERE steam_app_id IN (729041, 729042, 729043, 729044, 920560)`
+    );
     assert.equal(fakeDlcs.length, 0);
 
     // Verificar rutas sin ciclos en RE2, ARK y Borderlands (12 actividades cubriendo los 80 logros)
@@ -414,18 +408,18 @@ describe('Logroteca API', async () => {
 
   it('FNV, RE2 y ARK tienen substeps con Mapa:, cobertura completa y filtrado por logros pendientes', async () => {
     // Verificar que todas las actividades de los 4 juegos piloto tienen substeps y encabezado Mapa:
-    const acts = db.prepare('SELECT id, guide_version_id FROM activities').all() as Array<{
-      id: string;
-      guide_version_id: string;
-    }>;
+    const acts = await db.queryAll<{ id: string; guide_version_id: string }>(
+      'SELECT id, guide_version_id FROM activities'
+    );
     const validAchIds = new Set(
-      (db.prepare('SELECT id FROM achievements').all() as Array<{ id: string }>).map((a) => a.id)
+      (await db.queryAll<{ id: string }>('SELECT id FROM achievements')).map((a) => a.id)
     );
 
     for (const act of acts) {
-      const subs = db
-        .prepare('SELECT instruction, achievement_ids FROM activity_substeps WHERE activity_id = ? ORDER BY step_order ASC')
-        .all(act.id) as Array<{ instruction: string; achievement_ids: string }>;
+      const subs = await db.queryAll<{ instruction: string; achievement_ids: string }>(
+        'SELECT instruction, achievement_ids FROM activity_substeps WHERE activity_id = ? ORDER BY step_order ASC',
+        [act.id]
+      );
       assert.ok(subs.length >= 2, `Actividad ${act.id} debe tener al menos 2 substeps`);
       assert.ok(subs[0].instruction.startsWith('Mapa:'), `Actividad ${act.id} debe iniciar con Mapa:`);
       assert.deepEqual(JSON.parse(subs[0].achievement_ids), []);

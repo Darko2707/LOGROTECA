@@ -107,9 +107,9 @@ async function main() {
   fs.mkdirSync(path.dirname(DATA_PATH), { recursive: true });
   fs.writeFileSync(DATA_PATH, JSON.stringify(current, null, 2), 'utf8');
 
-  // Sincronización idempotente en SQLite (UNIQUE(game_id, api_name))
-  const db = createDatabase();
-  const upsert = db.prepare(`
+  // Sincronización idempotente en Postgres / SQLite (UNIQUE(game_id, api_name))
+  const db = await createDatabase();
+  const sql = `
     INSERT INTO achievements (id, game_id, api_name, title, description, icon_url, hidden)
     VALUES (?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(game_id, api_name) DO UPDATE SET
@@ -117,27 +117,26 @@ async function main() {
       description = excluded.description,
       icon_url = excluded.icon_url,
       hidden = excluded.hidden
-  `);
+  `;
 
   for (const [gameId, entry] of Object.entries(current)) {
-    const game = db.prepare('SELECT cover_url FROM games WHERE id = ?').get(gameId) as
-      | { cover_url: string }
-      | undefined;
+    const game = await db.queryOne<{ cover_url: string }>('SELECT cover_url FROM games WHERE id = ?', [gameId]);
     if (!game) continue;
     for (const ach of entry.achievements) {
-      upsert.run(
+      await db.execute(sql, [
         crypto.randomUUID(),
         gameId,
         ach.apiName,
         ach.title,
         ach.description,
         ach.iconUrl ?? game.cover_url,
-        ach.hidden ?? 0
-      );
+        ach.hidden ?? 0,
+      ]);
     }
   }
 
-  console.log('Sincronización idempotente completada en JSON y SQLite.');
+  await db.close();
+  console.log(`Sincronización idempotente completada en JSON y ${db.kind}.`);
 }
 
 main().catch((err) => {

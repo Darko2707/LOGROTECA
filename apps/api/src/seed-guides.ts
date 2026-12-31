@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { DbClient } from './db.ts';
 
 export const VERIFIED_DATE = '2026-12-31T00:00:00.000Z';
 
@@ -806,87 +806,90 @@ export const ARK_WARNINGS: GuideWarningSeed[] = [
   },
 ];
 
-export function populateStructuredGuide(
-  db: DatabaseSync,
+export async function populateStructuredGuide(
+  db: DbClient,
   gameId: string,
   verId: string,
   srcId: string,
   activities: GuideActivitySeed[],
   deps: GuideDependencySeed[],
   warnings: GuideWarningSeed[]
-): void {
-  const insertAct = db.prepare(`
-    INSERT INTO activities (id, guide_version_id, title, description, sequence_hint, estimated_minutes, spoiler_level, activity_type, difficulty, requires_extra_playthrough, is_repeatable)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  const insertActAch = db.prepare(`
-    INSERT OR IGNORE INTO activity_achievements (activity_id, achievement_id) VALUES (?, ?)
-  `);
-  const insertSubstep = db.prepare(`
-    INSERT OR REPLACE INTO activity_substeps (id, activity_id, step_order, instruction, achievement_ids)
-    VALUES (?, ?, ?, ?, ?)
-  `);
-  const insertDep = db.prepare(`
-    INSERT OR IGNORE INTO activity_dependencies (activity_id, prerequisite_activity_id, dependency_type, rationale)
-    VALUES (?, ?, ?, ?)
-  `);
-  const insertWarn = db.prepare(`
-    INSERT OR REPLACE INTO activity_warnings (id, activity_id, warning_type, severity, description, consequence, source_id, confidence, verified_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  const existingAchs = db
-    .prepare('SELECT id, api_name FROM achievements WHERE game_id = ?')
-    .all(gameId) as Array<{ id: string; api_name: string }>;
+): Promise<void> {
+  const existingAchs = await db.queryAll<{ id: string; api_name: string }>(
+    'SELECT id, api_name FROM achievements WHERE game_id = ?',
+    [gameId]
+  );
   const achByApi = new Map(existingAchs.map((a) => [a.api_name, a.id]));
 
   for (const act of activities) {
-    insertAct.run(
-      act.id,
-      verId,
-      act.title,
-      act.description,
-      act.seq,
-      act.minutes,
-      act.spoiler,
-      act.type,
-      act.difficulty,
-      act.extraPlaythrough,
-      act.repeatable
-    );
-    for (const apiName of act.apiNames) {
-      const achId = achByApi.get(apiName);
-      if (achId) insertActAch.run(act.id, achId);
-    }
-    act.substeps.forEach((sub, idx) => {
-      const achIds = sub.apiNames
-        .map((api) => achByApi.get(api))
-        .filter((id): id is string => Boolean(id));
-      insertSubstep.run(
-        `${act.id}-sub-${idx + 1}`,
+    await db.execute(
+      `INSERT INTO activities (id, guide_version_id, title, description, sequence_hint, estimated_minutes, spoiler_level, activity_type, difficulty, requires_extra_playthrough, is_repeatable)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
         act.id,
-        idx + 1,
-        sub.instruction,
-        JSON.stringify(achIds)
-      );
-    });
-  }
-
-  for (const d of deps) {
-    insertDep.run(d.activityId, d.prerequisiteId, d.type, d.rationale);
-  }
-
-  for (const w of warnings) {
-    insertWarn.run(
-      w.id,
-      w.activityId,
-      w.warningType,
-      w.severity,
-      w.description,
-      w.consequence,
-      srcId,
-      w.confidence,
-      VERIFIED_DATE
+        verId,
+        act.title,
+        act.description,
+        act.seq,
+        act.minutes,
+        act.spoiler,
+        act.type,
+        act.difficulty,
+        act.extraPlaythrough,
+        act.repeatable,
+      ]
     );
   }
+
+  await Promise.all([
+    ...activities.flatMap((act) =>
+      act.apiNames
+        .map((apiName) => achByApi.get(apiName))
+        .filter((achId): achId is string => Boolean(achId))
+        .map((achId) =>
+          db.execute(
+            `INSERT INTO activity_achievements (activity_id, achievement_id) VALUES (?, ?) ON CONFLICT DO NOTHING`,
+            [act.id, achId]
+          )
+        )
+    ),
+    ...activities.flatMap((act) =>
+      act.substeps.map((sub, idx) => {
+        const achIds = sub.apiNames
+          .map((api) => achByApi.get(api))
+          .filter((id): id is string => Boolean(id));
+        return db.execute(
+          `INSERT INTO activity_substeps (id, activity_id, step_order, instruction, achievement_ids)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (id) DO UPDATE SET step_order = excluded.step_order, instruction = excluded.instruction, achievement_ids = excluded.achievement_ids`,
+          [`${act.id}-sub-${idx + 1}`, act.id, idx + 1, sub.instruction, JSON.stringify(achIds)]
+        );
+      })
+    ),
+    ...deps.map((d) =>
+      db.execute(
+        `INSERT INTO activity_dependencies (activity_id, prerequisite_activity_id, dependency_type, rationale)
+         VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+        [d.activityId, d.prerequisiteId, d.type, d.rationale]
+      )
+    ),
+    ...warnings.map((w) =>
+      db.execute(
+        `INSERT INTO activity_warnings (id, activity_id, warning_type, severity, description, consequence, source_id, confidence, verified_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (id) DO UPDATE SET description = excluded.description, consequence = excluded.consequence, verified_at = excluded.verified_at`,
+        [
+          w.id,
+          w.activityId,
+          w.warningType,
+          w.severity,
+          w.description,
+          w.consequence,
+          srcId,
+          w.confidence,
+          VERIFIED_DATE,
+        ]
+      )
+    ),
+  ]);
 }
