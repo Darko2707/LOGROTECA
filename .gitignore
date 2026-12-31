@@ -6,6 +6,8 @@ apps/desktop/src-tauri/target/
 *.db
 *.db-journal
 *.sqlite
+*.jks
+*.keystore
 .env
 .env.local
 coverage/

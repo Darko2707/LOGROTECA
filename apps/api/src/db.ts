@@ -258,7 +258,10 @@ export async function initSchema(db: DbClient): Promise<void> {
       activity_type TEXT NOT NULL DEFAULT 'story',
       difficulty INTEGER NOT NULL DEFAULT 2,
       requires_extra_playthrough INTEGER NOT NULL DEFAULT 0,
-      is_repeatable INTEGER NOT NULL DEFAULT 0
+      is_repeatable INTEGER NOT NULL DEFAULT 0,
+      image_url TEXT,
+      image_caption TEXT,
+      image_file_id TEXT REFERENCES uploaded_files(id) ON DELETE SET NULL
     );
 
     CREATE TABLE IF NOT EXISTS activity_achievements (
@@ -387,7 +390,20 @@ export async function initSchema(db: DbClient): Promise<void> {
     if (!routeStepCols.some((c) => c.name === 'actionable_steps')) {
       await db.exec("ALTER TABLE route_steps ADD COLUMN actionable_steps TEXT NOT NULL DEFAULT '[]';");
     }
+    const actCols = await db.queryAll<{ name: string }>('PRAGMA table_info(activities)');
+    if (!actCols.some((c) => c.name === 'image_url')) {
+      await db.exec('ALTER TABLE activities ADD COLUMN image_url TEXT;');
+    }
+    if (!actCols.some((c) => c.name === 'image_caption')) {
+      await db.exec('ALTER TABLE activities ADD COLUMN image_caption TEXT;');
+    }
+    if (!actCols.some((c) => c.name === 'image_file_id')) {
+      await db.exec('ALTER TABLE activities ADD COLUMN image_file_id TEXT;');
+    }
   } else {
     await db.exec("ALTER TABLE route_steps ADD COLUMN IF NOT EXISTS actionable_steps TEXT NOT NULL DEFAULT '[]';");
+    await db.exec('ALTER TABLE activities ADD COLUMN IF NOT EXISTS image_url TEXT;');
+    await db.exec('ALTER TABLE activities ADD COLUMN IF NOT EXISTS image_caption TEXT;');
+    await db.exec('ALTER TABLE activities ADD COLUMN IF NOT EXISTS image_file_id TEXT;');
   }
 }

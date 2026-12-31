@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Route, CheckCircle2, Clock, Trash2, MapPin } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { ImageLightbox } from '@/components/ImageLightbox';
 
 interface RouteSummary {
   id: string;
@@ -23,6 +24,8 @@ interface RouteStep {
   title: string;
   description: string;
   actionableSteps?: string[];
+  imageUrl?: string | null;
+  imageCaption?: string | null;
   estimated_minutes: number;
   status: 'pending' | 'in_progress' | 'completed' | 'skipped';
   rationale: string;
@@ -60,6 +63,7 @@ export default function RoutesPage() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [steps, setSteps] = useState<RouteStep[]>([]);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [lightbox, setLightbox] = useState<{ src: string; caption?: string | null } | null>(null);
 
   const selectRoute = async (id: string) => {
     if (!token) return;
@@ -248,6 +252,29 @@ export default function RoutesPage() {
                   }
                 />
 
+                {s.imageUrl && (
+                  <figure style={{ marginTop: 4 }}>
+                    <img
+                      src={s.imageUrl}
+                      alt={s.imageCaption ?? s.title}
+                      onClick={() => setLightbox({ src: s.imageUrl!, caption: s.imageCaption })}
+                      style={{
+                        maxWidth: 240,
+                        maxHeight: 150,
+                        borderRadius: 8,
+                        border: '1px solid var(--border)',
+                        objectFit: 'cover',
+                        cursor: 'zoom-in',
+                      }}
+                    />
+                    {s.imageCaption && (
+                      <figcaption className="muted" style={{ fontSize: '0.78rem', marginTop: 4 }}>
+                        {s.imageCaption}
+                      </figcaption>
+                    )}
+                  </figure>
+                )}
+
                 <div style={{ fontSize: '0.82rem', color: '#7dd3fc', display: 'flex', alignItems: 'flex-start', gap: 6 }}>
                   <CheckCircle2 size={14} style={{ flexShrink: 0, marginTop: 2 }} />
                   <span>{s.rationale}</span>
@@ -257,6 +284,12 @@ export default function RoutesPage() {
           </div>
         </div>
       )}
+
+      <ImageLightbox
+        src={lightbox?.src ?? null}
+        caption={lightbox?.caption}
+        onClose={() => setLightbox(null)}
+      />
     </div>
   );
 }

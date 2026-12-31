@@ -74,6 +74,22 @@ export async function buildApp(options: BuildAppOptions = {}) {
     );
   };
 
+  const resolveImageUrl = async (
+    imageUrl: string | null | undefined,
+    imageFileId: string | null | undefined
+  ): Promise<string | null> => {
+    if (imageFileId && storage.enabled) {
+      const file = await db.queryOne<{ object_key: string }>(
+        'SELECT object_key FROM uploaded_files WHERE id = ?',
+        [imageFileId]
+      );
+      if (file) {
+        return storage.getPresignedUrl(file.object_key, 3600);
+      }
+    }
+    return imageUrl ?? null;
+  };
+
   app.get('/health', async () => {
     const ping = await db.queryOne<{ ok: number }>('SELECT 1 as ok');
     return {
@@ -653,7 +669,18 @@ export async function buildApp(options: BuildAppOptions = {}) {
           [act.id as string]
         );
 
-        return { ...act, achievements: achs, warnings };
+        const resolvedImageUrl = await resolveImageUrl(
+          act.image_url as string | null,
+          act.image_file_id as string | null
+        );
+
+        return {
+          ...act,
+          imageUrl: resolvedImageUrl,
+          imageCaption: (act.image_caption as string | null) ?? null,
+          achievements: achs,
+          warnings,
+        };
       })
     );
 
@@ -870,7 +897,28 @@ export async function buildApp(options: BuildAppOptions = {}) {
       }
     }
 
-    return { ...result, savedRouteId };
+    const imageMetaByActivity = new Map<string, { imageUrl: string | null; imageCaption: string | null }>();
+    for (const act of rawActivities) {
+      const resolvedUrl = await resolveImageUrl(
+        act.image_url as string | null,
+        act.image_file_id as string | null
+      );
+      imageMetaByActivity.set(act.id as string, {
+        imageUrl: resolvedUrl,
+        imageCaption: (act.image_caption as string | null) ?? null,
+      });
+    }
+
+    const enrichedResultSteps = result.steps.map((s) => {
+      const meta = imageMetaByActivity.get(s.activity.id);
+      return {
+        ...s,
+        imageUrl: meta?.imageUrl ?? null,
+        imageCaption: meta?.imageCaption ?? null,
+      };
+    });
+
+    return { ...result, steps: enrichedResultSteps, savedRouteId };
   });
 
   app.get('/me/routes', async (request, reply) => {
@@ -905,7 +953,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
     if (!route) return reply.code(404).send({ error: 'Ruta no encontrada.' });
 
     const steps = await db.queryAll<Record<string, unknown>>(
-      `SELECT rs.*, a.title, a.description, a.estimated_minutes, a.spoiler_level, a.activity_type
+      `SELECT rs.*, a.title, a.description, a.estimated_minutes, a.spoiler_level, a.activity_type, a.image_url, a.image_caption, a.image_file_id
        FROM route_steps rs
        JOIN activities a ON a.id = rs.activity_id
        WHERE rs.route_id = ?
@@ -926,7 +974,17 @@ export async function buildApp(options: BuildAppOptions = {}) {
                 .split('\n')
                 .map((l) => l.trim())
                 .filter(Boolean);
-        return { ...s, actionableSteps, warnings };
+        const imageUrl = await resolveImageUrl(
+          s.image_url as string | null,
+          s.image_file_id as string | null
+        );
+        return {
+          ...s,
+          actionableSteps,
+          imageUrl,
+          imageCaption: (s.image_caption as string | null) ?? null,
+          warnings,
+        };
       })
     );
 
@@ -990,6 +1048,34 @@ export async function buildApp(options: BuildAppOptions = {}) {
 
   app.delete<{ Params: { id: string } }>('/routes/:id', deleteRouteHandler);
   app.delete<{ Params: { id: string } }>('/me/routes/:id', deleteRouteHandler);
+
+  app.patch<{
+    Params: { id: string };
+    Body: { imageUrl?: string | null; imageCaption?: string | null; imageFileId?: string | null };
+  }>('/activities/:id/image', async (request, reply) => {
+    const authUser = await requireAuth(request, reply, db);
+    if (!authUser) return;
+    if (authUser.role !== 'collaborator' && authUser.role !== 'moderator' && authUser.role !== 'admin') {
+      return reply.code(403).send({ error: 'Solo colaboradores o moderadores pueden asociar imágenes a pasos de guía.' });
+    }
+
+    const act = await db.queryOne('SELECT id FROM activities WHERE id = ?', [request.params.id]);
+    if (!act) return reply.code(404).send({ error: 'Actividad no encontrada.' });
+
+    const { imageUrl = null, imageCaption = null, imageFileId = null } = request.body ?? {};
+    if (imageFileId) {
+      const file = await db.queryOne('SELECT id FROM uploaded_files WHERE id = ?', [imageFileId]);
+      if (!file) return reply.code(404).send({ error: 'Archivo subido no encontrado.' });
+    }
+
+    await db.execute(
+      'UPDATE activities SET image_url = ?, image_caption = ?, image_file_id = ? WHERE id = ?',
+      [imageUrl, imageCaption, imageFileId, request.params.id]
+    );
+
+    const resolvedUrl = await resolveImageUrl(imageUrl, imageFileId);
+    return { ok: true, id: request.params.id, imageUrl: resolvedUrl, imageCaption, imageFileId };
+  });
 
   // =========================================================================
   // PERSONAL NOTES (RF-17)

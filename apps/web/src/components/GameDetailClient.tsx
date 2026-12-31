@@ -9,6 +9,7 @@ import {
   Circle,
   Eye,
   Flag,
+  ImagePlus,
   Link2,
   MapPin,
   MessageSquarePlus,
@@ -20,12 +21,14 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { ImageLightbox } from './ImageLightbox';
 
 interface Achievement {
   id: string;
   api_name: string;
   title: string;
   description: string;
+  icon_url?: string;
   hidden: number;
   userStatus: 'locked' | 'unlocked';
   source: 'manual' | 'steam';
@@ -49,6 +52,8 @@ interface Activity {
   estimated_minutes: number;
   spoiler_level: 'none' | 'mild' | 'major';
   activity_type: string;
+  imageUrl?: string | null;
+  imageCaption?: string | null;
   achievements: Array<{ id: string; title: string }>;
   warnings: ActivityWarning[];
 }
@@ -68,6 +73,8 @@ interface GeneratedRoute {
     activity: { id: string; title: string; description: string; estimatedMinutes: number; spoilerLevel: string };
     rationale: string;
     actionableSteps?: string[];
+    imageUrl?: string | null;
+    imageCaption?: string | null;
     warnings: Array<{ id: string; warningType: string; description: string; consequence?: string }>;
     stepCost: number;
   }>;
@@ -136,6 +143,9 @@ export default function GameDetailPage() {
   const [noteInput, setNoteInput] = useState('');
   const [contribType, setContribType] = useState<'correction' | 'warning' | 'source'>('correction');
   const [contribText, setContribText] = useState('');
+  const [contribFile, setContribFile] = useState<File | null>(null);
+  const [submittingContrib, setSubmittingContrib] = useState(false);
+  const [lightbox, setLightbox] = useState<{ src: string; caption?: string | null } | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const loadGame = useCallback(async () => {
@@ -255,17 +265,51 @@ export default function GameDetailPage() {
   const handleSubmitContribution = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token || !data?.guides[0] || !contribText.trim()) return;
-    await apiFetch('/contributions', {
-      method: 'POST',
-      token,
-      body: {
-        guideId: data.guides[0].id,
-        contributionType: contribType,
-        proposedContent: { description: contribText.trim() },
-      },
-    });
-    setContribText('');
-    setStatusMsg('Aportación enviada. Quedó en estado "Pendiente de revisión" por un moderador.');
+    setSubmittingContrib(true);
+    try {
+      let imageFileId: string | undefined;
+      let imageUrl: string | undefined;
+      if (contribFile) {
+        const buffer = await contribFile.arrayBuffer();
+        let binary = '';
+        const bytes = new Uint8Array(buffer);
+        for (let i = 0; i < bytes.byteLength; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        const dataBase64 = btoa(binary);
+        const uploaded = await apiFetch<{ id: string; url: string }>('/storage/upload', {
+          method: 'POST',
+          token,
+          body: {
+            filename: contribFile.name,
+            contentType: contribFile.type || 'image/png',
+            dataBase64,
+          },
+        });
+        imageFileId = uploaded.id;
+        imageUrl = uploaded.url;
+      }
+
+      await apiFetch('/contributions', {
+        method: 'POST',
+        token,
+        body: {
+          guideId: data.guides[0].id,
+          contributionType: contribType,
+          proposedContent: {
+            description: contribText.trim(),
+            ...(imageFileId ? { imageFileId, imageUrl } : {}),
+          },
+        },
+      });
+      setContribText('');
+      setContribFile(null);
+      setStatusMsg('Aportación enviada. Quedó en estado "Pendiente de revisión" por un moderador.');
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Error enviando aportación');
+    } finally {
+      setSubmittingContrib(false);
+    }
   };
 
   const handleReportGuide = async () => {
@@ -439,6 +483,23 @@ export default function GameDetailPage() {
                       <Circle size={20} color="#94a3b8" />
                     )}
                   </button>
+                  {ach.icon_url && (
+                    <img
+                      src={ach.icon_url}
+                      alt={ach.title}
+                      width={48}
+                      height={48}
+                      style={{
+                        width: 48,
+                        height: 48,
+                        borderRadius: 8,
+                        objectFit: 'cover',
+                        flexShrink: 0,
+                        border: '1px solid var(--border)',
+                        filter: ach.userStatus === 'unlocked' ? 'none' : 'grayscale(55%) opacity(0.8)',
+                      }}
+                    />
+                  )}
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <strong>{ach.title}</strong>
@@ -536,6 +597,28 @@ export default function GameDetailPage() {
                           {line}
                         </p>
                       ))}
+                    {act.imageUrl && (
+                      <figure style={{ marginTop: 6 }}>
+                        <img
+                          src={act.imageUrl}
+                          alt={act.imageCaption ?? act.title}
+                          onClick={() => setLightbox({ src: act.imageUrl!, caption: act.imageCaption })}
+                          style={{
+                            maxWidth: 260,
+                            maxHeight: 160,
+                            borderRadius: 8,
+                            border: '1px solid var(--border)',
+                            objectFit: 'cover',
+                            cursor: 'zoom-in',
+                          }}
+                        />
+                        {act.imageCaption && (
+                          <figcaption className="muted" style={{ fontSize: '0.78rem', marginTop: 4 }}>
+                            {act.imageCaption}
+                          </figcaption>
+                        )}
+                      </figure>
+                    )}
                   </div>
                 )}
 
@@ -674,6 +757,28 @@ export default function GameDetailPage() {
                         })}
                       </div>
                     )}
+                    {step.imageUrl && (
+                      <figure style={{ marginTop: 4 }}>
+                        <img
+                          src={step.imageUrl}
+                          alt={step.imageCaption ?? step.activity.title}
+                          onClick={() => setLightbox({ src: step.imageUrl!, caption: step.imageCaption })}
+                          style={{
+                            maxWidth: 240,
+                            maxHeight: 150,
+                            borderRadius: 8,
+                            border: '1px solid var(--border)',
+                            objectFit: 'cover',
+                            cursor: 'zoom-in',
+                          }}
+                        />
+                        {step.imageCaption && (
+                          <figcaption className="muted" style={{ fontSize: '0.78rem', marginTop: 4 }}>
+                            {step.imageCaption}
+                          </figcaption>
+                        )}
+                      </figure>
+                    )}
                     <p className="muted" style={{ fontSize: '0.86rem' }}>
                       <strong>Por qué este paso:</strong> {step.rationale}
                     </p>
@@ -734,13 +839,29 @@ export default function GameDetailPage() {
                 value={contribText}
                 onChange={(e) => setContribText(e.target.value)}
               />
-              <button type="submit" className="btn btn-primary" style={{ alignSelf: 'flex-start' }}>
-                Enviar a revisión
+              <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.85rem' }}>
+                <span className="muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <ImagePlus size={15} /> Captura de pantalla opcional (mapa o ubicación)
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setContribFile(e.target.files?.[0] ?? null)}
+                />
+              </label>
+              <button type="submit" className="btn btn-primary" disabled={submittingContrib} style={{ alignSelf: 'flex-start' }}>
+                {submittingContrib ? 'Enviando...' : 'Enviar a revisión'}
               </button>
             </form>
           )}
         </div>
       )}
+
+      <ImageLightbox
+        src={lightbox?.src ?? null}
+        caption={lightbox?.caption}
+        onClose={() => setLightbox(null)}
+      />
     </div>
   );
 }
