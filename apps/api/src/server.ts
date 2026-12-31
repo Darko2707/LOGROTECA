@@ -300,22 +300,25 @@ export async function buildApp(options: BuildAppOptions = {}) {
           try {
             const url = `https://api.steampowered.com/ISteamUserStats/GetPlayerAchievements/v0001/?appid=${game.steam_app_id}&key=${apiKey}&steamid=${steam.steam_id}`;
             const res = await fetch(url);
-            if (res.ok) {
-              const data = (await res.json()) as {
-                playerstats?: {
-                  success?: boolean;
-                  error?: string;
-                  achievements?: Array<{ apiname: string; achieved: number }>;
-                };
+            const data = (await res.json().catch(() => null)) as {
+              playerstats?: {
+                success?: boolean;
+                error?: string;
+                achievements?: Array<{ apiname: string; achieved: number }>;
               };
-              if (data.playerstats?.success === false) {
-                discrepancies.push(
-                  `${game.title}: Steam devolvió "${data.playerstats.error ?? 'Perfil privado o juego sin estadísticas'}".`
-                );
-              } else {
-                for (const ach of data.playerstats?.achievements ?? []) {
-                  if (ach.achieved === 1) unlockedApiNames.add(ach.apiname);
-                }
+            } | null;
+
+            if (!res.ok || data?.playerstats?.success === false) {
+              const rawErr = data?.playerstats?.error ?? `HTTP ${res.status}`;
+              const friendly = rawErr.toLowerCase().includes('not public')
+                ? 'Tu perfil o los "Detalles de juegos" de Steam están en privado. Cámbialos a Público en Steam -> Editar perfil -> Configuración de privacidad.'
+                : rawErr.toLowerCase().includes('no stats') || res.status === 400
+                  ? 'No se encontraron estadísticas de este juego en esa cuenta de Steam (o aún no se ha iniciado).'
+                  : rawErr;
+              discrepancies.push(`${game.title}: ${friendly}`);
+            } else {
+              for (const ach of data?.playerstats?.achievements ?? []) {
+                if (ach.achieved === 1) unlockedApiNames.add(ach.apiname);
               }
             }
           } catch {
