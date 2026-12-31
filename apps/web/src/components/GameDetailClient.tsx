@@ -80,6 +80,27 @@ interface GeneratedRoute {
   tradeoffs: string[];
 }
 
+const SPOILER_LABELS: Record<'none' | 'mild' | 'major', string> = {
+  none: 'Sin spoilers',
+  mild: 'Spoilers leves',
+  major: 'Spoilers mayores',
+};
+
+const SEVERITY_LABELS: Record<string, string> = {
+  low: 'Baja',
+  medium: 'Media',
+  high: 'Alta',
+  critical: 'Crítica',
+};
+
+function getPriorityLabel(value: number, max: number): string {
+  if (value <= 0) return 'Ninguna';
+  const ratio = value / max;
+  if (ratio <= 0.34) return 'Baja';
+  if (ratio <= 0.67) return 'Media';
+  return 'Alta';
+}
+
 export default function GameDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -275,21 +296,24 @@ export default function GameDetailPage() {
         />
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <span className="badge">Steam AppID {data.game.steam_app_id}</span>
             <span className="badge badge-info">{data.game.platform}</span>
-            {data.library.inLibrary && <span className="badge badge-success">En tu biblioteca ({data.library.status})</span>}
+            {data.library.inLibrary && <span className="badge badge-success">En tu biblioteca</span>}
           </div>
           <h1 style={{ fontSize: '1.85rem', fontWeight: 800 }}>{data.game.title}</h1>
           <p className="muted">{data.game.description}</p>
 
           {data.dlcs.length > 0 && (
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-              <span className="muted" style={{ fontSize: '0.82rem' }}>DLC:</span>
-              {data.dlcs.map((d) => (
-                <span key={d.id} className="badge">
-                  {d.title} {d.is_required ? '(Requerido 100%)' : '(Opcional)'}
-                </span>
-              ))}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span className="muted" style={{ fontSize: '0.82rem' }}>
+                {data.dlcs.length} {data.dlcs.length === 1 ? 'contenido adicional' : 'DLC incluidos para el 100%'}:
+              </span>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                {data.dlcs.map((d) => (
+                  <span key={d.id} className="badge">
+                    {d.title.replace(/\s*\(Integrado\)/i, '')}
+                  </span>
+                ))}
+              </div>
             </div>
           )}
 
@@ -299,7 +323,7 @@ export default function GameDetailPage() {
               {data.library.inLibrary ? 'Actualizar en biblioteca' : 'Añadir a biblioteca'}
             </button>
             <button type="button" className="btn" onClick={() => setTab('route')}>
-              <Route size={16} /> Planificar ruta ({selectedTargets.length || 'todos'})
+              <Route size={16} /> Planificar ruta
             </button>
             {data.guides[0] && (
               <button type="button" className="btn" onClick={handleReportGuide}>
@@ -343,7 +367,7 @@ export default function GameDetailPage() {
               </p>
               {data.steamAccount?.lastSyncAt && (
                 <p className="muted" style={{ fontSize: '0.8rem', marginTop: 4 }}>
-                  SteamID {data.steamAccount.steamId} · Última sincronización:{' '}
+                  Cuenta de Steam vinculada · Última sincronización:{' '}
                   {new Date(data.steamAccount.lastSyncAt).toLocaleString('es-MX')}
                 </p>
               )}
@@ -382,7 +406,7 @@ export default function GameDetailPage() {
               {syncResult.discrepancies.length > 0 && (
                 <div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <strong style={{ color: '#fcd34d', fontSize: '0.85rem' }}>
-                    Discrepancias detectadas (RN-04 — progreso manual conservado):
+                    Discrepancias detectadas (se conservó tu progreso manual):
                   </strong>
                   {syncResult.discrepancies.map((d, idx) => (
                     <span key={idx} className="muted" style={{ fontSize: '0.83rem' }}>
@@ -418,9 +442,8 @@ export default function GameDetailPage() {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <strong>{ach.title}</strong>
-                      <span className="badge">{ach.api_name}</span>
                       <span className={`badge ${ach.source === 'steam' ? 'badge-info' : ''}`}>
-                        Origen: {ach.source === 'steam' ? 'Steam' : 'Manual'}
+                        {ach.source === 'steam' ? 'Steam' : 'Manual'}
                       </span>
                     </div>
                     <p className="muted" style={{ fontSize: '0.86rem' }}>
@@ -483,7 +506,7 @@ export default function GameDetailPage() {
                   <div style={{ display: 'flex', gap: 6 }}>
                     <span className="badge">~{act.estimated_minutes} min</span>
                     <span className={`badge ${act.spoiler_level === 'major' ? 'badge-warn' : ''}`}>
-                      Spoiler: {act.spoiler_level}
+                      {SPOILER_LABELS[act.spoiler_level] ?? act.spoiler_level}
                     </span>
                   </div>
                 </div>
@@ -503,7 +526,17 @@ export default function GameDetailPage() {
                     </button>
                   </div>
                 ) : (
-                  <p className="muted" style={{ fontSize: '0.92rem' }}>{act.description}</p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {act.description
+                      .split('\n')
+                      .map((l) => l.trim())
+                      .filter(Boolean)
+                      .map((line, i) => (
+                        <p key={i} className="muted" style={{ fontSize: '0.9rem' }}>
+                          {line}
+                        </p>
+                      ))}
+                  </div>
                 )}
 
                 {act.warnings.map((w) => (
@@ -522,7 +555,7 @@ export default function GameDetailPage() {
                     <AlertTriangle size={18} color="#f59e0b" style={{ flexShrink: 0, marginTop: 2 }} />
                     <div style={{ fontSize: '0.86rem' }}>
                       <strong style={{ color: '#fcd34d' }}>
-                        {w.warning_type === 'point_of_no_return' ? 'Punto de no retorno' : 'Advertencia de perdible'} ({w.severity}):
+                        {w.warning_type === 'point_of_no_return' ? 'Punto de no retorno' : 'Advertencia de perdible'} · Prioridad {SEVERITY_LABELS[w.severity] ?? w.severity}:
                       </strong>{' '}
                       {w.description}
                       {w.consequence && <div className="muted">Consecuencia: {w.consequence}</div>}
@@ -538,25 +571,38 @@ export default function GameDetailPage() {
       {tab === 'route' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div className="card">
-            <h2 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '0.75rem' }}>
-              Configurar optimización personalizada C(R)
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '1rem' }}>
+              Personalizar mi ruta
             </h2>
-            <div className="grid grid-2" style={{ marginBottom: '1rem' }}>
+            <div
+              className="grid grid-2"
+              style={{
+                rowGap: '1.25rem',
+                columnGap: '1.75rem',
+                padding: '1rem',
+                background: 'var(--bg-elevated)',
+                borderRadius: 10,
+                border: '1px solid var(--border)',
+                marginBottom: '1.25rem',
+              }}
+            >
               {(
                 [
-                  ['time', 'Prioridad de tiempo (w_t)', 0, 10],
-                  ['playthroughs', 'Evitar partidas adicionales (w_p)', 0, 60],
-                  ['repetition', 'Evitar repeticiones (w_r)', 0, 30],
-                  ['spoilers', 'Evitar spoilers (w_s)', 0, 50],
-                  ['difficulty', 'Preferir menor dificultad (w_d)', 0, 20],
+                  ['time', 'Prioridad de tiempo', 0, 10],
+                  ['playthroughs', 'Evitar partidas adicionales', 0, 60],
+                  ['repetition', 'Evitar repeticiones', 0, 30],
+                  ['spoilers', 'Evitar spoilers', 0, 50],
+                  ['difficulty', 'Preferir menor dificultad', 0, 20],
                 ] as const
               ).map(([key, label, min, max]) => (
-                <label key={key} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.86rem' }}>
-                  <span>
-                    {label}: <strong>{weights[key]}</strong>
-                  </span>
+                <label key={key} style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.88rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>{label}</span>
+                    <span className="badge badge-info">{getPriorityLabel(weights[key], max)}</span>
+                  </div>
                   <input
                     type="range"
+                    className="range-slider"
                     min={min}
                     max={max}
                     value={weights[key]}
@@ -568,7 +614,7 @@ export default function GameDetailPage() {
 
             <button type="button" className="btn btn-primary" disabled={generating} onClick={handleGenerateRoute}>
               <Route size={16} />
-              {generating ? 'Calculando orden topológico...' : 'Generar ruta óptima'}
+              {generating ? 'Calculando ruta...' : 'Generar ruta óptima'}
             </button>
           </div>
 
@@ -578,7 +624,7 @@ export default function GameDetailPage() {
                 <div>
                   <strong>Resumen de ruta calculada</strong>
                   <p className="muted" style={{ fontSize: '0.86rem' }}>
-                    {routeResult.steps.length} paso(s) · ~{routeResult.cost.totalMinutes} minutos estimados · Costo C(R): {routeResult.cost.totalCost}
+                    {routeResult.steps.length} paso(s) · ~{routeResult.cost.totalMinutes} minutos estimados
                   </p>
                 </div>
                 {routeResult.tradeoffs.map((t, i) => (
@@ -603,7 +649,7 @@ export default function GameDetailPage() {
                         <span className="badge badge-info">#{step.stepOrder}</span>
                         <strong>{step.activity.title}</strong>
                       </div>
-                      <span className="badge">~{step.activity.estimatedMinutes} min · Costo {step.stepCost}</span>
+                      <span className="badge">~{step.activity.estimatedMinutes} min</span>
                     </div>
                     {lines.length > 0 && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 5, padding: '0.6rem 0.8rem', background: 'var(--bg-elevated)', borderRadius: 8 }}>
