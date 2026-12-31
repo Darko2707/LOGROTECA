@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Trophy, BookMarked, Route, ShieldCheck, User, EyeOff, Eye } from 'lucide-react';
+import { BookMarked, Route, ShieldCheck, User, EyeOff, Eye } from 'lucide-react';
 import { useAuth, type SpoilerMode } from '@/lib/auth-context';
 
 export function Navbar() {
@@ -13,7 +13,13 @@ export function Navbar() {
     <header className="navbar">
       <div className="navbar-inner">
         <Link href="/" className="brand">
-          <Trophy size={22} />
+          <img
+            src="/logo.png"
+            alt="Logroteca"
+            width={28}
+            height={28}
+            style={{ borderRadius: 6, objectFit: 'contain' }}
+          />
           <span>LOGROTECA</span>
         </Link>
 
