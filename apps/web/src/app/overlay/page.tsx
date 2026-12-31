@@ -1,0 +1,336 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Check, EyeOff, MapPin, RefreshCw, Sparkles } from 'lucide-react';
+import { apiFetch } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
+
+interface RouteSummary {
+  id: string;
+  game_id: string;
+  title: string;
+  game_title: string;
+  total_steps: number;
+  completed_steps: number;
+}
+
+interface RouteStep {
+  id: string;
+  step_order: number;
+  title: string;
+  description: string;
+  actionableSteps?: string[];
+  status: 'pending' | 'in_progress' | 'completed' | 'skipped';
+}
+
+export default function OverlayPage() {
+  const { token, loading } = useAuth();
+  const [route, setRoute] = useState<RouteSummary | null>(null);
+  const [steps, setSteps] = useState<RouteStep[]>([]);
+  const [opacity, setOpacity] = useState(0.86);
+  const [syncing, setSyncing] = useState(false);
+  const [completing, setCompleting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const loadActiveRoute = useCallback(async () => {
+    if (!token) return;
+    const listRes = await apiFetch<{ routes: RouteSummary[] }>('/me/routes', { token });
+    if (listRes.routes.length === 0) {
+      setRoute(null);
+      setSteps([]);
+      return;
+    }
+    const latest = listRes.routes[0];
+    setRoute(latest);
+    const detailRes = await apiFetch<{ steps: RouteStep[] }>(`/me/routes/${latest.id}`, { token });
+    setSteps(detailRes.steps);
+  }, [token]);
+
+  useEffect(() => {
+    loadActiveRoute().catch(() => {});
+  }, [loadActiveRoute]);
+
+  const handleQuickSync = useCallback(async () => {
+    if (!token || syncing) return;
+    setSyncing(true);
+    setNotice(null);
+    try {
+      const res = await apiFetch<{ importedCount: number }>('/me/steam/sync', {
+        method: 'POST',
+        token,
+        body: route ? { gameId: route.game_id } : {},
+      });
+      setNotice(`Steam: +${res.importedCount} logro(s)`);
+      await loadActiveRoute();
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Error al sincronizar Steam');
+    } finally {
+      setSyncing(false);
+    }
+  }, [token, syncing, route, loadActiveRoute]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) return;
+    let unlisten: (() => void) | undefined;
+    import('@tauri-apps/api/event')
+      .then(({ listen }) =>
+        listen('logroteca:quick-sync', () => {
+          handleQuickSync();
+        })
+      )
+      .then((fn) => {
+        unlisten = fn;
+      })
+      .catch(() => {});
+    return () => {
+      if (unlisten) unlisten();
+    };
+  }, [handleQuickSync]);
+
+  const handleHide = async () => {
+    try {
+      const { getCurrentWindow } = await import('@tauri-apps/api/window');
+      await getCurrentWindow().hide();
+    } catch {
+      window.close();
+    }
+  };
+
+  const currentStep =
+    steps.find((s) => s.status === 'in_progress') ??
+    steps.find((s) => s.status === 'pending') ??
+    null;
+
+  const handleCompleteCurrent = async () => {
+    if (!token || !route || !currentStep || completing) return;
+    setCompleting(true);
+    try {
+      await apiFetch(`/me/routes/${route.id}/steps/${currentStep.id}`, {
+        method: 'PATCH',
+        token,
+        body: { status: 'completed' },
+      });
+      await loadActiveRoute();
+    } finally {
+      setCompleting(false);
+    }
+  };
+
+  const lines = currentStep
+    ? currentStep.actionableSteps && currentStep.actionableSteps.length > 0
+      ? currentStep.actionableSteps
+      : currentStep.description
+          .split('\n')
+          .map((l) => l.trim())
+          .filter(Boolean)
+    : [];
+
+  const mapLine = lines.find((l) => l.startsWith('Mapa:')) ?? null;
+  const actionLines = lines.filter((l) => !l.startsWith('Mapa:'));
+
+  return (
+    <div
+      style={{
+        width: '100vw',
+        height: '100vh',
+        background: `rgba(2, 6, 23, ${opacity})`,
+        backdropFilter: 'blur(12px)',
+        border: '1px solid rgba(56, 189, 248, 0.3)',
+        borderRadius: 12,
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        color: '#eef2ff',
+      }}
+    >
+      {/* Barra superior arrastrable */}
+      <div
+        data-tauri-drag-region
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '0.55rem 0.75rem',
+          borderBottom: '1px solid rgba(56, 189, 248, 0.2)',
+          cursor: 'grab',
+          userSelect: 'none',
+        }}
+      >
+        <div data-tauri-drag-region style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <img src="/logo.png" alt="Logroteca" width={18} height={18} style={{ borderRadius: 4 }} />
+          <span style={{ fontSize: '0.78rem', fontWeight: 800, letterSpacing: '0.05em', color: '#38bdf8' }}>
+            LOGROTECA HUD
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button
+            type="button"
+            title="Sincronizar Steam (Ctrl+Shift+S)"
+            onClick={handleQuickSync}
+            disabled={syncing || !token}
+            style={{
+              background: 'rgba(56, 189, 248, 0.12)',
+              border: '1px solid rgba(56, 189, 248, 0.3)',
+              color: '#7dd3fc',
+              borderRadius: 6,
+              padding: '0.25rem 0.45rem',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              fontSize: '0.72rem',
+            }}
+          >
+            <RefreshCw size={12} />
+          </button>
+          <button
+            type="button"
+            title="Ocultar Overlay (Ctrl+Shift+L)"
+            onClick={handleHide}
+            style={{
+              background: 'rgba(148, 163, 184, 0.12)',
+              border: '1px solid rgba(148, 163, 184, 0.25)',
+              color: '#cbd5e1',
+              borderRadius: 6,
+              padding: '0.25rem 0.45rem',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+            }}
+          >
+            <EyeOff size={12} />
+          </button>
+        </div>
+      </div>
+
+      {/* Contenido principal */}
+      <div style={{ flex: 1, padding: '0.75rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+        {notice && (
+          <div style={{ fontSize: '0.75rem', color: '#86efac', background: 'rgba(34, 197, 94, 0.12)', padding: '0.35rem 0.55rem', borderRadius: 6 }}>
+            {notice}
+          </div>
+        )}
+
+        {loading ? (
+          <p style={{ fontSize: '0.82rem', color: '#94a3b8' }}>Cargando ruta...</p>
+        ) : !token ? (
+          <p style={{ fontSize: '0.82rem', color: '#94a3b8' }}>
+            Inicia sesión en la ventana principal para ver tu ruta activa en el overlay.
+          </p>
+        ) : !route ? (
+          <p style={{ fontSize: '0.82rem', color: '#94a3b8' }}>
+            No tienes rutas guardadas. Genera una en el Motor de Rutas.
+          </p>
+        ) : !currentStep ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
+            <div style={{ fontSize: '0.85rem', fontWeight: 700 }}>{route.game_title}</div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#86efac', fontSize: '0.82rem' }}>
+              <Sparkles size={15} /> ¡Ruta completada al 100%!
+            </div>
+          </div>
+        ) : (
+          <>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#94a3b8' }}>
+                {route.game_title}
+              </span>
+              <span style={{ fontSize: '0.72rem', color: '#7dd3fc', fontWeight: 600 }}>
+                Paso {currentStep.step_order} ({route.completed_steps}/{route.total_steps})
+              </span>
+            </div>
+
+            <div style={{ fontSize: '0.92rem', fontWeight: 700, lineHeight: 1.3 }}>
+              {currentStep.title}
+            </div>
+
+            {mapLine && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 6,
+                  fontSize: '0.78rem',
+                  color: '#7dd3fc',
+                  background: 'rgba(56, 189, 248, 0.1)',
+                  padding: '0.45rem 0.55rem',
+                  borderRadius: 6,
+                }}
+              >
+                <MapPin size={13} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>{mapLine}</span>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {actionLines.map((line, i) => (
+                <div
+                  key={i}
+                  style={{
+                    fontSize: '0.79rem',
+                    lineHeight: 1.4,
+                    padding: '0.4rem 0.55rem',
+                    borderRadius: 6,
+                    background: 'rgba(15, 23, 42, 0.7)',
+                    border: '1px solid rgba(51, 65, 85, 0.6)',
+                  }}
+                >
+                  {line}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Pie con acción rápida y control de opacidad */}
+      <div
+        style={{
+          padding: '0.55rem 0.75rem',
+          borderTop: '1px solid rgba(56, 189, 248, 0.2)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+        }}
+      >
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.72rem', color: '#94a3b8' }}>
+          <span>Opacidad</span>
+          <input
+            type="range"
+            min={0.45}
+            max={0.98}
+            step={0.05}
+            value={opacity}
+            onChange={(e) => setOpacity(Number(e.target.value))}
+            style={{ width: 68 }}
+          />
+        </label>
+
+        {currentStep && (
+          <button
+            type="button"
+            disabled={completing}
+            onClick={handleCompleteCurrent}
+            style={{
+              background: '#0284c7',
+              border: '1px solid #38bdf8',
+              color: '#fff',
+              borderRadius: 6,
+              padding: '0.35rem 0.65rem',
+              fontSize: '0.76rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+            }}
+          >
+            <Check size={13} />
+            {completing ? 'Guardando...' : 'Completar paso'}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
