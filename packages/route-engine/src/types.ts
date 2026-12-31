@@ -48,6 +48,7 @@ export interface RouteGenerationInput {
   dependencies: ActivityDependencyEdge[];
   targetAchievementIds: string[];
   completedAchievementIds?: string[];
+  achievementTitles?: Record<string, string>;
   weights?: Partial<OptimizerWeights>;
   avoidSpoilers?: boolean;
 }

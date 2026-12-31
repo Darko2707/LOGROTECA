@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -9,7 +9,10 @@ import {
   Circle,
   Eye,
   Flag,
+  Link2,
+  MapPin,
   MessageSquarePlus,
+  RefreshCw,
   Route,
   Sliders,
   StickyNote,
@@ -62,7 +65,7 @@ interface GeneratedRoute {
   savedRouteId: string | null;
   steps: Array<{
     stepOrder: number;
-    activity: { id: string; title: string; estimatedMinutes: number; spoilerLevel: string };
+    activity: { id: string; title: string; description: string; estimatedMinutes: number; spoilerLevel: string };
     rationale: string;
     warnings: Array<{ id: string; warningType: string; description: string; consequence?: string }>;
     stepCost: number;
@@ -88,10 +91,18 @@ export default function GameDetailPage() {
     achievements: Achievement[];
     guides: Array<{ id: string; title: string }>;
     library: { inLibrary: boolean; status: string | null };
+    steamAccount?: { steamId: string; lastSyncAt: string | null } | null;
   } | null>(null);
   const [guideDetail, setGuideDetail] = useState<GuideDetail | null>(null);
   const [revealedSpoilers, setRevealedSpoilers] = useState<Record<string, boolean>>({});
   const [selectedTargets, setSelectedTargets] = useState<string[]>([]);
+  const [syncingSteam, setSyncingSteam] = useState(false);
+  const [syncResult, setSyncResult] = useState<{
+    importedCount: number;
+    lastSyncAt: string;
+    discrepancies: string[];
+    note: string;
+  } | null>(null);
 
   // Pesos del optimizador
   const [weights, setWeights] = useState({ time: 1, playthroughs: 30, repetition: 10, spoilers: 20, difficulty: 5 });
@@ -142,6 +153,36 @@ export default function GameDetailPage() {
       body: { status: nextStatus },
     });
     await loadGame();
+  };
+
+  const handleSteamSync = async () => {
+    if (!token) return router.push('/account');
+    setSyncingSteam(true);
+    setStatusMsg(null);
+    try {
+      const res = await apiFetch<{
+        ok: boolean;
+        importedCount: number;
+        lastSyncAt: string;
+        discrepancies: string[];
+        note: string;
+      }>('/me/steam/sync', {
+        method: 'POST',
+        token,
+        body: { gameId: params.id },
+      });
+      setSyncResult({
+        importedCount: res.importedCount,
+        lastSyncAt: res.lastSyncAt,
+        discrepancies: res.discrepancies ?? [],
+        note: res.note,
+      });
+      await loadGame();
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Error sincronizando con Steam');
+    } finally {
+      setSyncingSteam(false);
+    }
   };
 
   const toggleTarget = (achId: string) => {
@@ -294,9 +335,63 @@ export default function GameDetailPage() {
 
       {tab === 'achievements' && (
         <div className="grid" style={{ gap: '0.75rem' }}>
-          <p className="muted" style={{ fontSize: '0.88rem' }}>
-            Marca manualmente tus logros desbloqueados o selecciona los logros objetivo para generar una ruta personalizada.
-          </p>
+          <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+            <div>
+              <p className="muted" style={{ fontSize: '0.88rem' }}>
+                Marca manualmente tus logros desbloqueados o sincroniza tu cuenta de Steam para importar tu progreso real.
+              </p>
+              {data.steamAccount?.lastSyncAt && (
+                <p className="muted" style={{ fontSize: '0.8rem', marginTop: 4 }}>
+                  SteamID {data.steamAccount.steamId} · Última sincronización:{' '}
+                  {new Date(data.steamAccount.lastSyncAt).toLocaleString('es-MX')}
+                </p>
+              )}
+            </div>
+
+            {token && data.steamAccount ? (
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={syncingSteam}
+                onClick={handleSteamSync}
+              >
+                <RefreshCw size={15} />
+                {syncingSteam ? 'Sincronizando...' : 'Sincronizar con Steam'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => router.push('/account')}
+              >
+                <Link2 size={15} />
+                {token ? 'Vincular Steam en Cuenta' : 'Inicia sesión para sincronizar'}
+              </button>
+            )}
+          </div>
+
+          {syncResult && (
+            <div className="card" style={{ borderColor: 'var(--success)', background: 'rgba(34, 197, 94, 0.08)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <strong>
+                Sincronización completada: {syncResult.importedCount} logro(s) importado(s) desde Steam.
+              </strong>
+              <span className="muted" style={{ fontSize: '0.83rem' }}>
+                {syncResult.note} · Fecha: {new Date(syncResult.lastSyncAt).toLocaleString('es-MX')}
+              </span>
+              {syncResult.discrepancies.length > 0 && (
+                <div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <strong style={{ color: '#fcd34d', fontSize: '0.85rem' }}>
+                    Discrepancias detectadas (RN-04 — progreso manual conservado):
+                  </strong>
+                  {syncResult.discrepancies.map((d, idx) => (
+                    <span key={idx} className="muted" style={{ fontSize: '0.83rem' }}>
+                      • {d}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {data.achievements.map((ach) => {
             const isHiddenSpoiler = ach.hidden === 1 && spoilerMode === 'hide' && !revealedSpoilers[ach.id];
             return (
@@ -492,20 +587,49 @@ export default function GameDetailPage() {
                 ))}
               </div>
 
-              {routeResult.steps.map((step) => (
-                <div key={step.activity.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <span className="badge badge-info">#{step.stepOrder}</span>
-                      <strong>{step.activity.title}</strong>
+              {routeResult.steps.map((step) => {
+                const lines = (step.activity.description ?? '')
+                  .split('\n')
+                  .map((l) => l.trim())
+                  .filter(Boolean);
+                return (
+                  <div key={step.activity.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        <span className="badge badge-info">#{step.stepOrder}</span>
+                        <strong>{step.activity.title}</strong>
+                      </div>
+                      <span className="badge">~{step.activity.estimatedMinutes} min · Costo {step.stepCost}</span>
                     </div>
-                    <span className="badge">~{step.activity.estimatedMinutes} min · Costo {step.stepCost}</span>
+                    {lines.length > 0 && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 5, padding: '0.6rem 0.8rem', background: 'var(--bg-elevated)', borderRadius: 8 }}>
+                        {lines.map((line, i) => {
+                          const isMap = line.startsWith('Mapa:');
+                          return (
+                            <div
+                              key={i}
+                              style={{
+                                fontSize: '0.86rem',
+                                color: isMap ? '#7dd3fc' : 'var(--text)',
+                                fontWeight: isMap ? 600 : 400,
+                                display: 'flex',
+                                alignItems: 'flex-start',
+                                gap: 6,
+                              }}
+                            >
+                              {isMap && <MapPin size={14} style={{ flexShrink: 0, marginTop: 3 }} />}
+                              <span>{line}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <p className="muted" style={{ fontSize: '0.86rem' }}>
+                      <strong>Por qué este paso:</strong> {step.rationale}
+                    </p>
                   </div>
-                  <p className="muted" style={{ fontSize: '0.87rem' }}>
-                    <strong>Por qué este paso:</strong> {step.rationale}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

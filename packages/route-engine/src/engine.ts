@@ -56,7 +56,8 @@ function computeActivityStepCost(activity: ActivityNode, weights: OptimizerWeigh
 function buildRationale(
   activity: ActivityNode,
   prereqTitles: string[],
-  unlocksCount: number,
+  unlocksIds: string[],
+  achievementTitles: Record<string, string>,
   weights: OptimizerWeights
 ): string {
   const parts: string[] = [];
@@ -74,8 +75,11 @@ function buildRationale(
     parts.push('Priorizada por contener advertencia de logro perdible o punto de no retorno.');
   }
 
-  if (unlocksCount > 0) {
-    parts.push(`Contribuye directamente a ${unlocksCount} logro(s) objetivo.`);
+  if (unlocksIds.length > 0) {
+    const names = unlocksIds.map((id) => `"${achievementTitles[id] ?? id}"`);
+    const preview = names.slice(0, 4).join(', ');
+    const extra = names.length > 4 ? ` y ${names.length - 4} más` : '';
+    parts.push(`Contribuye a ${unlocksIds.length} logro(s) pendiente(s): ${preview}${extra}.`);
   }
 
   if (weights.time >= 2 && activity.estimatedMinutes <= 30) {
@@ -325,6 +329,7 @@ export function generateRoute(input: RouteGenerationInput): RouteGenerationResul
     };
   }
 
+  const achievementTitles = input.achievementTitles ?? {};
   const steps: RouteStepOutput[] = ordered.map((act, idx) => {
     const prereqIds = subPrereqs.get(act.id) ?? [];
     const prereqTitles = prereqIds.map((pid) => activityMap.get(pid)?.title ?? pid);
@@ -337,7 +342,7 @@ export function generateRoute(input: RouteGenerationInput): RouteGenerationResul
     return {
       stepOrder: idx + 1,
       activity: act,
-      rationale: buildRationale(act, prereqTitles, unlocks.length, weights),
+      rationale: buildRationale(act, prereqTitles, unlocks, achievementTitles, weights),
       unlocksAchievementIds: unlocks,
       prerequisiteIds: prereqIds,
       warnings: act.warnings,

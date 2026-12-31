@@ -222,61 +222,79 @@ export async function buildApp(options: BuildAppOptions = {}) {
       let importedCount = 0;
       const discrepancies: string[] = [];
 
-      // Si hay lista explícita (simulación/importación) o Steam Web API key configurada
-      const unlockedApiNames = request.body?.unlockedApiNames ?? [];
-      if (apiKey && request.body?.gameId) {
-        const game = db.prepare('SELECT steam_app_id FROM games WHERE id = ?').get(request.body.gameId) as
-          | { steam_app_id: number }
-          | undefined;
-        if (game) {
+      const targetGames = request.body?.gameId
+        ? (db
+            .prepare('SELECT id, steam_app_id, title FROM games WHERE id = ?')
+            .all(request.body.gameId) as Array<{ id: string; steam_app_id: number; title: string }>)
+        : (db
+            .prepare("SELECT id, steam_app_id, title FROM games WHERE catalog_status = 'published'")
+            .all() as Array<{ id: string; steam_app_id: number; title: string }>);
+
+      for (const game of targetGames) {
+        const unlockedApiNames = new Set<string>(
+          request.body?.gameId === game.id ? (request.body?.unlockedApiNames ?? []) : []
+        );
+
+        if (apiKey) {
           try {
             const url = `https://api.steampowered.com/ISteamUserStats/GetPlayerAchievements/v0001/?appid=${game.steam_app_id}&key=${apiKey}&steamid=${steam.steam_id}`;
             const res = await fetch(url);
             if (res.ok) {
               const data = (await res.json()) as {
-                playerstats?: { achievements?: Array<{ apiname: string; achieved: number }> };
+                playerstats?: {
+                  success?: boolean;
+                  error?: string;
+                  achievements?: Array<{ apiname: string; achieved: number }>;
+                };
               };
-              for (const ach of data.playerstats?.achievements ?? []) {
-                if (ach.achieved === 1) unlockedApiNames.push(ach.apiname);
+              if (data.playerstats?.success === false) {
+                discrepancies.push(
+                  `${game.title}: Steam devolvió "${data.playerstats.error ?? 'Perfil privado o juego sin estadísticas'}".`
+                );
+              } else {
+                for (const ach of data.playerstats?.achievements ?? []) {
+                  if (ach.achieved === 1) unlockedApiNames.add(ach.apiname);
+                }
               }
             }
           } catch {
-            discrepancies.push('No se pudo conectar con Steam Web API; se conservó el progreso manual.');
+            discrepancies.push(`${game.title}: No se pudo conectar con Steam Web API; se conservó el progreso manual.`);
           }
         }
-      }
 
-      if (unlockedApiNames.length > 0 && request.body?.gameId) {
-        const gameAchievements = db
-          .prepare('SELECT id, api_name, title FROM achievements WHERE game_id = ?')
-          .all(request.body.gameId) as Array<{ id: string; api_name: string; title: string }>;
+        if (unlockedApiNames.size > 0) {
+          const gameAchievements = db
+            .prepare('SELECT id, api_name, title FROM achievements WHERE game_id = ?')
+            .all(game.id) as Array<{ id: string; api_name: string; title: string }>;
 
-        const unlockedSet = new Set(unlockedApiNames);
-        for (const ach of gameAchievements) {
-          if (!unlockedSet.has(ach.api_name)) continue;
-          const existingProg = db
-            .prepare('SELECT id, status, source FROM achievement_progress WHERE user_id = ? AND achievement_id = ?')
-            .get(authUser.id, ach.id) as { id: string; status: string; source: string } | undefined;
+          for (const ach of gameAchievements) {
+            if (!unlockedApiNames.has(ach.api_name)) continue;
+            const existingProg = db
+              .prepare('SELECT id, status, source FROM achievement_progress WHERE user_id = ? AND achievement_id = ?')
+              .get(authUser.id, ach.id) as { id: string; status: string; source: string } | undefined;
 
-          // RN-04: No sobrescribir silenciosamente datos manuales
-          if (existingProg?.source === 'manual') {
-            if (existingProg.status === 'locked') {
-              discrepancies.push(`"${ach.title}" aparece desbloqueado en Steam pero marcado pendiente manualmente; se conservó tu registro manual.`);
+            // RN-04: No sobrescribir silenciosamente datos manuales
+            if (existingProg?.source === 'manual') {
+              if (existingProg.status === 'locked') {
+                discrepancies.push(
+                  `"${ach.title}" aparece desbloqueado en Steam pero marcado pendiente manualmente; se conservó tu registro manual.`
+                );
+              }
+              continue;
             }
-            continue;
-          }
 
-          if (!existingProg) {
-            db.prepare(
-              `INSERT INTO achievement_progress (id, user_id, achievement_id, status, unlocked_at, source, updated_at)
-               VALUES (?, ?, ?, 'unlocked', ?, 'steam', ?)`
-            ).run(crypto.randomUUID(), authUser.id, ach.id, now, now);
-            importedCount++;
-          } else if (existingProg.status !== 'unlocked') {
-            db.prepare(
-              `UPDATE achievement_progress SET status = 'unlocked', unlocked_at = ?, source = 'steam', updated_at = ? WHERE id = ?`
-            ).run(now, now, existingProg.id);
-            importedCount++;
+            if (!existingProg) {
+              db.prepare(
+                `INSERT INTO achievement_progress (id, user_id, achievement_id, status, unlocked_at, source, updated_at)
+                 VALUES (?, ?, ?, 'unlocked', ?, 'steam', ?)`
+              ).run(crypto.randomUUID(), authUser.id, ach.id, now, now);
+              importedCount++;
+            } else if (existingProg.status !== 'unlocked') {
+              db.prepare(
+                `UPDATE achievement_progress SET status = 'unlocked', unlocked_at = ?, source = 'steam', updated_at = ? WHERE id = ?`
+              ).run(now, now, existingProg.id);
+              importedCount++;
+            }
           }
         }
       }
@@ -408,12 +426,23 @@ export async function buildApp(options: BuildAppOptions = {}) {
       )
       .all(request.params.id);
 
+    let steamAccount: { steamId: string; lastSyncAt: string | null } | null = null;
+    if (authUser) {
+      const steamRow = db
+        .prepare('SELECT steam_id, last_sync_at FROM steam_accounts WHERE user_id = ?')
+        .get(authUser.id) as { steam_id: string; last_sync_at: string | null } | undefined;
+      if (steamRow) {
+        steamAccount = { steamId: steamRow.steam_id, lastSyncAt: steamRow.last_sync_at };
+      }
+    }
+
     return {
       game,
       dlcs,
       achievements: enrichedAchievements,
       guides,
       library: { inLibrary, status: libraryStatus },
+      steamAccount,
     };
   });
 
@@ -716,11 +745,20 @@ export async function buildApp(options: BuildAppOptions = {}) {
       completedAchievementIds = completedRows.map((r) => r.achievement_id);
     }
 
+    const achTitleRows = db
+      .prepare('SELECT id, title FROM achievements WHERE game_id = ?')
+      .all(gameId) as Array<{ id: string; title: string }>;
+    const achievementTitles: Record<string, string> = {};
+    for (const row of achTitleRows) {
+      achievementTitles[row.id] = row.title;
+    }
+
     const result = generateRoute({
       activities: activityNodes,
       dependencies,
       targetAchievementIds,
       completedAchievementIds,
+      achievementTitles,
       weights,
       avoidSpoilers,
     });
@@ -853,6 +891,33 @@ export async function buildApp(options: BuildAppOptions = {}) {
 
     return { ok: true, stepId: request.params.stepId, status: request.body.status };
   });
+
+  const deleteRouteHandler = async (
+    request: { params: { id: string } } & Parameters<typeof requireAuth>[0],
+    reply: Parameters<typeof requireAuth>[1]
+  ) => {
+    const authUser = requireAuth(request, reply, db);
+    if (!authUser) return;
+
+    const existing = db
+      .prepare('SELECT id, user_id FROM routes WHERE id = ?')
+      .get(request.params.id) as { id: string; user_id: string } | undefined;
+
+    if (!existing) {
+      return reply.code(404).send({ error: 'Ruta no encontrada.' });
+    }
+    if (existing.user_id !== authUser.id) {
+      return reply.code(403).send({ error: 'No tienes permisos para eliminar esta ruta.' });
+    }
+
+    db.prepare('DELETE FROM route_steps WHERE route_id = ?').run(existing.id);
+    db.prepare('DELETE FROM routes WHERE id = ? AND user_id = ?').run(existing.id, authUser.id);
+    logAudit(authUser.id, 'route_deleted', 'route', existing.id);
+    return { ok: true, id: existing.id };
+  };
+
+  app.delete<{ Params: { id: string } }>('/routes/:id', deleteRouteHandler);
+  app.delete<{ Params: { id: string } }>('/me/routes/:id', deleteRouteHandler);
 
   // =========================================================================
   // PERSONAL NOTES (RF-17)

@@ -254,8 +254,8 @@ describe('Logroteca API', async () => {
       .all();
     assert.equal(fakeDlcs.length, 0);
 
-    // Verificar rutas sin ciclos en RE2 y ARK
-    for (const gameId of ['game-re2', 'game-ark']) {
+    // Verificar rutas sin ciclos en RE2, ARK y Borderlands (12 actividades cubriendo los 80 logros)
+    for (const gameId of ['game-re2', 'game-ark', 'game-bl1']) {
       const res = await app.inject({
         method: 'POST',
         url: '/routes/generate',
@@ -263,10 +263,94 @@ describe('Logroteca API', async () => {
       });
       assert.equal(res.statusCode, 200);
       assert.equal(res.json().ok, true);
-      assert.ok(
-        res.json().steps.length >= 3,
-        `${gameId} devolvió ${res.json().steps.length} pasos`
-      );
+      if (gameId === 'game-bl1') {
+        const steps = res.json().steps as Array<{ rationale: string }>;
+        assert.equal(steps.length, 12);
+        assert.ok(steps.some((s) => s.rationale.includes('Pagado en Fyrestone')));
+      } else {
+        assert.ok(
+          res.json().steps.length >= 3,
+          `${gameId} devolvió ${res.json().steps.length} pasos`
+        );
+      }
     }
+  });
+
+  it('Borderlands omite actividades cuyos logros ya fueron desbloqueados por el usuario', async () => {
+    const reg = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: { username: 'DarkoTest', email: 'darkotest@logroteca.dev', password: 'Password123!' },
+    });
+    const { token } = reg.json();
+
+    // Desbloquear Bucherax el Invencible (Achievement_64), único logro de act-bl-11
+    await app.inject({
+      method: 'PUT',
+      url: '/me/achievements/ach-bl1-Achievement_64',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { status: 'unlocked' },
+    });
+
+    const routeRes = await app.inject({
+      method: 'POST',
+      url: '/routes/generate',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { gameId: 'game-bl1', save: false },
+    });
+    assert.equal(routeRes.statusCode, 200);
+    const steps = routeRes.json().steps as Array<{ activity: { id: string } }>;
+    assert.equal(steps.length, 11);
+    assert.ok(!steps.some((s) => s.activity.id === 'act-bl-11'));
+  });
+
+  it('DELETE /routes/:id valida propiedad (RNF-03) y elimina ruta con sus pasos', async () => {
+    const ownerReg = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: { username: 'OwnerRoute', email: 'owner@logroteca.dev', password: 'Password123!' },
+    });
+    const ownerToken = ownerReg.json().token;
+
+    const otherReg = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: { username: 'OtherRoute', email: 'other@logroteca.dev', password: 'Password123!' },
+    });
+    const otherToken = otherReg.json().token;
+
+    const gen = await app.inject({
+      method: 'POST',
+      url: '/routes/generate',
+      headers: { authorization: `Bearer ${ownerToken}` },
+      payload: { gameId: 'game-bl1', save: true },
+    });
+    assert.equal(gen.statusCode, 200);
+    const routeId = gen.json().savedRouteId as string;
+    assert.ok(routeId);
+
+    // Otro usuario no puede borrar la ruta ajena -> 403
+    const forbiddenDel = await app.inject({
+      method: 'DELETE',
+      url: `/routes/${routeId}`,
+      headers: { authorization: `Bearer ${otherToken}` },
+    });
+    assert.equal(forbiddenDel.statusCode, 403);
+
+    // El dueño sí puede borrarla -> 200 y desaparece de /me/routes
+    const okDel = await app.inject({
+      method: 'DELETE',
+      url: `/routes/${routeId}`,
+      headers: { authorization: `Bearer ${ownerToken}` },
+    });
+    assert.equal(okDel.statusCode, 200);
+    assert.equal(okDel.json().ok, true);
+
+    const checkGet = await app.inject({
+      method: 'GET',
+      url: `/me/routes/${routeId}`,
+      headers: { authorization: `Bearer ${ownerToken}` },
+    });
+    assert.equal(checkGet.statusCode, 404);
   });
 });

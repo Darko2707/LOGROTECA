@@ -110,4 +110,22 @@ describe('generateRoute', () => {
     assert.equal(result.ok, true);
     assert.equal(result.steps.length, 0);
   });
+
+  it('incluye nombres reales de logros en rationale y omite actividades ya completadas sin target explícito', () => {
+    const result = generateRoute({
+      activities: baseActivities,
+      dependencies: [],
+      targetAchievementIds: [],
+      completedAchievementIds: ['ach-1'],
+      achievementTitles: {
+        'ach-2': 'Guardar antes de Presa Hoover',
+        'ach-3': 'Final RNC',
+      },
+    });
+
+    assert.equal(result.ok, true);
+    assert.equal(result.steps.length, 2);
+    assert.ok(result.steps[0].rationale.includes('Guardar antes de Presa Hoover'));
+    assert.ok(result.steps[1].rationale.includes('Final RNC'));
+  });
 });
