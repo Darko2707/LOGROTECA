@@ -4,9 +4,21 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { DatabaseSync } from 'node:sqlite';
 import { hashPassword } from './auth.ts';
+import {
+  ARK_ACTIVITIES,
+  ARK_DEPS,
+  ARK_WARNINGS,
+  FNV_ACTIVITIES,
+  FNV_DEPS,
+  FNV_WARNINGS,
+  populateStructuredGuide,
+  RE2_ACTIVITIES,
+  RE2_DEPS,
+  RE2_WARNINGS,
+  VERIFIED_DATE,
+} from './seed-guides.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const VERIFIED_DATE = '2026-12-29T00:00:00.000Z';
 
 interface SteamAchievementSeed {
   apiName: string;
@@ -472,6 +484,29 @@ export function seedDatabase(db: DatabaseSync): void {
         }
       }
     }
+
+    // Migración idempotente para FNV, RE2 y ARK si la base ya existía sin substeps
+    const ensureStructured = (
+      gameId: string,
+      verId: string,
+      srcId: string,
+      prefix: string,
+      acts: typeof FNV_ACTIVITIES,
+      deps: typeof FNV_DEPS,
+      warnings: typeof FNV_WARNINGS
+    ) => {
+      const subCnt = db
+        .prepare('SELECT COUNT(*) as count FROM activity_substeps WHERE activity_id LIKE ?')
+        .get(`${prefix}%`) as { count: number };
+      if (subCnt.count === 0) {
+        db.prepare('DELETE FROM activities WHERE guide_version_id = ?').run(verId);
+        populateStructuredGuide(db, gameId, verId, srcId, acts, deps, warnings);
+      }
+    };
+
+    ensureStructured('game-fnv', 'gver-fnv-1', 'src-fnv-1', 'act-fnv-', FNV_ACTIVITIES, FNV_DEPS, FNV_WARNINGS);
+    ensureStructured('game-re2', 'gver-re2-1', 'src-re2-1', 'act-re2-', RE2_ACTIVITIES, RE2_DEPS, RE2_WARNINGS);
+    ensureStructured('game-ark', 'gver-ark-1', 'src-ark-1', 'act-ark-', ARK_ACTIVITIES, ARK_DEPS, ARK_WARNINGS);
     return;
   }
 
@@ -583,32 +618,11 @@ export function seedDatabase(db: DatabaseSync): void {
   const fnvGuideId = 'guide-fnv-1';
   const fnvVerId = 'gver-fnv-1';
   const fnvSrcId = 'src-fnv-1';
-  insertGuide.run(fnvGuideId, fnvId, collabId, 'Ruta 100% con guardado estratégico de facciones (Mojave + Hardcore)', '1.4.0.525', now, now);
+  insertGuide.run(fnvGuideId, fnvId, collabId, 'Guía 100% Completa: Facciones, Hardcore, GRA y 4 DLCs (75 logros)', '1.4.0.525', now, now);
   insertGuideVer.run(fnvVerId, fnvGuideId, collabId, modId, VERIFIED_DATE);
   insertSource.run(fnvSrcId, fnvVerId, 'https://fallout.fandom.com/wiki/Fallout:_New_Vegas_achievements', 'Fallout Wiki - Achievements & Faction Cutoffs', 'Equipo Logroteca', VERIFIED_DATE);
 
-  insertAct.run('act-fnv-1', fnvVerId, 'Activar Modo Hardcore al salir de casa de Doc Mitchell', 'Selecciona "Sí" al salir de Goodsprings y no lo desactives hasta ver los créditos finales.', 1, 25, 'none', 'missable', 2, 0, 0);
-  insertAct.run('act-fnv-2', fnvVerId, 'Llegar al Strip y completar ¡Ring-a-Ding-Ding!', 'Sigue la pista de Benny hasta The Tops; al salir recibirás indultos de RNC y Legión.', 2, 120, 'mild', 'story', 2, 0, 0);
-  insertAct.run('act-fnv-3', fnvVerId, 'Crear guardado maestro antes del punto de no retorno de facciones', 'Antes de avanzar demasiado en "Para la República (Parte 2)", "César te llama" o "La Casa siempre gana IV", crea un guardado separado.', 3, 15, 'mild', 'missable', 1, 0, 0);
-  insertAct.run('act-fnv-4', fnvVerId, 'Final Independiente (Yes Man) + Hardcore', 'Completa "Comodín" y la Presa Hoover para desbloquear el final independiente y Hardcore en la misma partida.', 4, 90, 'major', 'story', 3, 0, 0);
-  insertAct.run('act-fnv-5', fnvVerId, 'Recargar guardado maestro: Finales RNC, Legión y Sr. House', 'Carga el guardado maestro del paso 3 para completar las ramas excluyentes sin empezar desde cero.', 5, 180, 'major', 'missable', 3, 1, 1);
-
-  if (fnvAchIds.length >= 6) {
-    insertActAch.run('act-fnv-1', fnvAchIds[0]);
-    insertActAch.run('act-fnv-2', fnvAchIds[1]);
-    insertActAch.run('act-fnv-3', fnvAchIds[2]);
-    insertActAch.run('act-fnv-4', fnvAchIds[3]);
-    insertActAch.run('act-fnv-5', fnvAchIds[4]);
-    insertActAch.run('act-fnv-5', fnvAchIds[5]);
-  }
-
-  insertDep.run('act-fnv-2', 'act-fnv-1', 'hard', 'El modo Hardcore debe estar activo desde Goodsprings para contar.');
-  insertDep.run('act-fnv-3', 'act-fnv-2', 'hard', 'Los indultos de facción ocurren tras ¡Ring-a-Ding-Ding!.');
-  insertDep.run('act-fnv-4', 'act-fnv-3', 'hard', 'Asegura el guardado maestro antes de cerrar las demás facciones.');
-  insertDep.run('act-fnv-5', 'act-fnv-3', 'hard', 'Requiere el guardado previo al punto de no retorno.');
-
-  insertWarn.run('warn-fnv-1', 'act-fnv-1', 'missable', 'critical', 'Si desactivas el modo Hardcore aunque sea un segundo, perderás el logro para toda la partida.', 'Tendrás que iniciar una nueva campaña completa.', fnvSrcId, 'high', VERIFIED_DATE);
-  insertWarn.run('warn-fnv-2', 'act-fnv-3', 'point_of_no_return', 'critical', 'Avanzar en misiones de una facción vuelve hostiles a las demás ("Don\'t Tread on the Bear!" / "Beware the Wrath of Caesar!").', 'Bloquea 3 de los 4 logros de final en esa partida.', fnvSrcId, 'high', VERIFIED_DATE);
+  populateStructuredGuide(db, fnvId, fnvVerId, fnvSrcId, FNV_ACTIVITIES, FNV_DEPS, FNV_WARNINGS);
 
   // =========================================================================
   // 2. RESIDENT EVIL 2 (883710) — 44 logros reales + actividades separadas
@@ -631,29 +645,11 @@ export function seedDatabase(db: DatabaseSync): void {
   const re2GuideId = 'guide-re2-1';
   const re2VerId = 'gver-re2-1';
   const re2SrcId = 'src-re2-1';
-  insertGuide.run(re2GuideId, re2Id, collabId, 'Plan de 4 vueltas: Coleccionables + Rango S (Estándar/Hardcore) + Desafíos (Asistido)', 'Build 2023-DX12', now, now);
+  insertGuide.run(re2GuideId, re2Id, collabId, 'Guía 100% Completa: Leon/Claire, Rango S, Frugal+Minimalista y Modos Extra (44 logros)', 'Build 2023-DX12', now, now);
   insertGuideVer.run(re2VerId, re2GuideId, collabId, modId, VERIFIED_DATE);
   insertSource.run(re2SrcId, re2VerId, 'https://residentevil.fandom.com/wiki/Resident_Evil_2_(2019)_achievements', 'RE2 Remake Achievement & S-Rank Requirements', 'Equipo Logroteca', VERIFIED_DATE);
 
-  insertAct.run('act-re2-1', re2VerId, 'Leon A (Estándar): Archivos y Mr. Raccoon', 'Primera pasada explorando toda la comisaría, alcantarillas y laboratorio antes del punto de no retorno.', 1, 240, 'mild', 'collectible', 2, 0, 0);
-  insertAct.run('act-re2-2', re2VerId, 'Claire B (2º Escenario - Estándar): Archivos exclusivos y Rango S', 'Recoge los archivos propios de Claire/2º escenario completando en menos de 3:00h (Estándar) para Rango S.', 2, 160, 'major', 'story', 3, 1, 0);
-  insertAct.run('act-re2-3', re2VerId, 'Leon A (Estándar o Hardcore): Rango S', 'Completa la campaña de Leon en dificultad Estándar (<3:30h) o Hardcore (<2:00h) usando baúl y curación libremente. Nota: Rango S no está disponible en Asistido.', 3, 140, 'none', 'challenge', 3, 1, 0);
-  insertAct.run('act-re2-4', re2VerId, 'Leon A (Asistido): Frugalista + Minimalista', 'En dificultad Asistido la salud regenera parcialmente; completa la partida sin abrir el baúl ni consumir ningún objeto curativo.', 4, 130, 'none', 'challenge', 4, 1, 0);
-
-  if (re2AchIds.length >= 6) {
-    insertActAch.run('act-re2-1', re2AchIds[0]);
-    insertActAch.run('act-re2-2', re2AchIds[1]);
-    insertActAch.run('act-re2-3', re2AchIds[2]);
-    insertActAch.run('act-re2-4', re2AchIds[3]);
-    insertActAch.run('act-re2-4', re2AchIds[4]);
-  }
-
-  insertDep.run('act-re2-2', 'act-re2-1', 'hard', 'Desbloquea el 2º escenario tras completar Leon A.');
-  insertDep.run('act-re2-3', 'act-re2-1', 'recommended', 'Conocer las rutas agiliza el tiempo para Rango S.');
-  insertDep.run('act-re2-4', 'act-re2-1', 'recommended', 'Conocer el mapa evita abrir el baúl por error en Minimalista.');
-
-  insertWarn.run('warn-re2-1', 'act-re2-1', 'point_of_no_return', 'high', 'Al tomar el teleférico al laboratorio NEST no podrás regresar a la comisaría ni alcantarillas.', 'Archivos o Mr. Raccoon omitidos obligan a cargar guardado previo.', re2SrcId, 'high', VERIFIED_DATE);
-  insertWarn.run('warn-re2-2', 'act-re2-4', 'missable', 'critical', 'Cualquier objeto curativo invalida Frugalista: no consumas hierbas verdes, rojas, azules (ni siquiera solas), mezclas ni sprays de primeros auxilios.', 'Invalida el logro Frugalista durante toda esa partida.', re2SrcId, 'high', VERIFIED_DATE);
+  populateStructuredGuide(db, re2Id, re2VerId, re2SrcId, RE2_ACTIVITIES, RE2_DEPS, RE2_WARNINGS);
 
   // =========================================================================
   // 3. BORDERLANDS GAME OF THE YEAR ENHANCED (729040) — 80 logros reales
@@ -704,25 +700,11 @@ export function seedDatabase(db: DatabaseSync): void {
   const arkGuideId = 'guide-ark-1';
   const arkVerId = 'gver-ark-1';
   const arkSrcId = 'src-ark-1';
-  insertGuide.run(arkGuideId, arkId, collabId, 'The Island: Domesticación, Notas y Ascensión', 'UE5.4', now, now);
+  insertGuide.run(arkGuideId, arkId, collabId, 'Guía 100% Completa: The Island, Cuevas, Guardianes y Ascensión (32 logros)', 'UE5.4', now, now);
   insertGuideVer.run(arkVerId, arkGuideId, collabId, modId, VERIFIED_DATE);
   insertSource.run(arkSrcId, arkVerId, 'https://ark.wiki.gg/wiki/Achievements', 'ARK Wiki - Achievements & Bosses', 'Equipo Logroteca', VERIFIED_DATE);
 
-  insertAct.run('act-ark-1', arkVerId, 'Supervivencia inicial y primera domesticación', 'Recolecta bayas/narcoberries y domestica un Parasaurio o Triceratops.', 1, 40, 'none', 'story', 1, 0, 0);
-  insertAct.run('act-ark-2', arkVerId, 'Recolección de Notas de Explorador en The Island (superficie y cuevas)', 'Recorre ruinas y cuevas con montura voladora; las últimas notas se completan al entrar en la Cueva Tek.', 2, 180, 'mild', 'collectible', 3, 0, 0);
-  insertAct.run('act-ark-3', arkVerId, 'Derrotar guardianes, recoger notas finales en Cueva Tek y completar Ascensión Beta', 'Obtén trofeos de Broodmother, Megapithecus y Dragon, recoge las notas internas de la Cueva Tek/entrada al Overseer y derrota al jefe.', 3, 300, 'major', 'challenge', 5, 0, 0);
-
-  if (arkAchIds.length >= 3) {
-    insertActAch.run('act-ark-1', arkAchIds[0]);
-    insertActAch.run('act-ark-2', arkAchIds[1]);
-    insertActAch.run('act-ark-3', arkAchIds[2]);
-  }
-
-  insertDep.run('act-ark-2', 'act-ark-1', 'recommended', 'Tener monturas agiliza las notas de explorador.');
-  insertDep.run('act-ark-3', 'act-ark-2', 'recommended', 'Completa las notas de superficie y cuevas antes de iniciar la Cueva Tek para cerrar el 100% de notas dentro.');
-
-  insertWarn.run('warn-ark-2', 'act-ark-2', 'missable', 'high', 'Las últimas Notas de Explorador de The Island están dentro de la Cueva Tek y junto a la entrada a la arena del Overseer.', 'No podrás alcanzar el 100% de notas sin entrar en la Cueva Tek (act-ark-3).', arkSrcId, 'high', VERIFIED_DATE);
-  insertWarn.run('warn-ark-1', 'act-ark-3', 'point_of_no_return', 'high', 'Al entrar en la Cueva Tek hay un temporizador estricto; si mueres dentro pierdes el equipo y criaturas no rescatadas.', 'Pérdida de inventario y dinos de combate.', arkSrcId, 'high', VERIFIED_DATE);
+  populateStructuredGuide(db, arkId, arkVerId, arkSrcId, ARK_ACTIVITIES, ARK_DEPS, ARK_WARNINGS);
 
   // Biblioteca inicial de demostración para CazadorDemo
   db.prepare(`

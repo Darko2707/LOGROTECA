@@ -65,7 +65,7 @@ describe('Logroteca API', async () => {
       headers: { authorization: `Bearer ${token}` },
       payload: {
         gameId: 'game-fnv',
-        targetAchievementIds: ['ach-fnv-A04'],
+        targetAchievementIds: ['ach-fnv-A40'],
         avoidSpoilers: true,
       },
     });
@@ -410,5 +410,105 @@ describe('Logroteca API', async () => {
       (s) => s.activity_id === 'act-bl-7'
     );
     assert.deepEqual(savedCoop?.actionableSteps, coopStep.actionableSteps);
+  });
+
+  it('FNV, RE2 y ARK tienen substeps con Mapa:, cobertura completa y filtrado por logros pendientes', async () => {
+    // Verificar que todas las actividades de los 4 juegos piloto tienen substeps y encabezado Mapa:
+    const acts = db.prepare('SELECT id, guide_version_id FROM activities').all() as Array<{
+      id: string;
+      guide_version_id: string;
+    }>;
+    const validAchIds = new Set(
+      (db.prepare('SELECT id FROM achievements').all() as Array<{ id: string }>).map((a) => a.id)
+    );
+
+    for (const act of acts) {
+      const subs = db
+        .prepare('SELECT instruction, achievement_ids FROM activity_substeps WHERE activity_id = ? ORDER BY step_order ASC')
+        .all(act.id) as Array<{ instruction: string; achievement_ids: string }>;
+      assert.ok(subs.length >= 2, `Actividad ${act.id} debe tener al menos 2 substeps`);
+      assert.ok(subs[0].instruction.startsWith('Mapa:'), `Actividad ${act.id} debe iniciar con Mapa:`);
+      assert.deepEqual(JSON.parse(subs[0].achievement_ids), []);
+      for (const s of subs) {
+        for (const aid of JSON.parse(s.achievement_ids) as string[]) {
+          assert.ok(validAchIds.has(aid), `achievement_id inexistente ${aid} en ${act.id}`);
+        }
+      }
+    }
+
+    // Probar filtrado de substeps y omisión de prerrequisitos completados en FNV, RE2 y ARK
+    const reg = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: { username: 'PilotFilter', email: 'pilotfilter@logroteca.dev', password: 'Password123!' },
+    });
+    const { token } = reg.json();
+
+    // FNV: completar 100% de act-fnv-1 (A01, A04, A08, A30, A31, A32) -> debe omitirse
+    for (const api of ['A01', 'A04', 'A08', 'A30', 'A31', 'A32']) {
+      await app.inject({
+        method: 'PUT',
+        url: `/me/achievements/ach-fnv-${api}`,
+        headers: { authorization: `Bearer ${token}` },
+        payload: { status: 'unlocked' },
+      });
+    }
+    const fnvRes = await app.inject({
+      method: 'POST',
+      url: '/routes/generate',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { gameId: 'game-fnv', save: false },
+    });
+    assert.equal(fnvRes.statusCode, 200);
+    assert.equal(fnvRes.json().ok, true);
+    const fnvSteps = fnvRes.json().steps as Array<{ activity: { id: string } }>;
+    assert.ok(!fnvSteps.some((s) => s.activity.id === 'act-fnv-1'));
+    assert.equal(fnvSteps.length, 11);
+
+    // RE2: en act-re2-7 completar Frugal (38) y Pasito a pasito (40), dejar pendiente Minimalista (39)
+    for (const api of ['NEW_ACHIEVEMENT_1_38', 'NEW_ACHIEVEMENT_1_40']) {
+      await app.inject({
+        method: 'PUT',
+        url: `/me/achievements/ach-re2-${api}`,
+        headers: { authorization: `Bearer ${token}` },
+        payload: { status: 'unlocked' },
+      });
+    }
+    const re2Res = await app.inject({
+      method: 'POST',
+      url: '/routes/generate',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { gameId: 'game-re2', save: false },
+    });
+    assert.equal(re2Res.statusCode, 200);
+    assert.equal(re2Res.json().ok, true);
+    const re2Step7 = (
+      re2Res.json().steps as Array<{ activity: { id: string; title: string }; actionableSteps: string[] }>
+    ).find((s) => s.activity.title.includes('Frugal'));
+    assert.ok(re2Step7);
+    assert.equal(re2Step7.actionableSteps.length, 2);
+    assert.ok(re2Step7.actionableSteps.some((l) => l.includes('Minimalista')));
+    assert.ok(!re2Step7.actionableSteps.some((l) => l.includes('Frugal')));
+
+    // ARK: completar 100% de act-ark-1 (ACHIEVEMENT_8, 9, 10, 18) -> debe omitirse
+    for (const api of ['ACHIEVEMENT_8', 'ACHIEVEMENT_9', 'ACHIEVEMENT_10', 'ACHIEVEMENT_18']) {
+      await app.inject({
+        method: 'PUT',
+        url: `/me/achievements/ach-ark-${api}`,
+        headers: { authorization: `Bearer ${token}` },
+        payload: { status: 'unlocked' },
+      });
+    }
+    const arkRes = await app.inject({
+      method: 'POST',
+      url: '/routes/generate',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { gameId: 'game-ark', save: false },
+    });
+    assert.equal(arkRes.statusCode, 200);
+    assert.equal(arkRes.json().ok, true);
+    const arkSteps = arkRes.json().steps as Array<{ activity: { id: string } }>;
+    assert.ok(!arkSteps.some((s) => s.activity.id === 'act-ark-1'));
+    assert.equal(arkSteps.length, 6);
   });
 });

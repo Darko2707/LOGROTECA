@@ -1168,6 +1168,15 @@ export async function buildApp(options: BuildAppOptions = {}) {
             );
           }
 
+          const subs = db
+            .prepare('SELECT step_order, instruction, achievement_ids FROM activity_substeps WHERE activity_id = ?')
+            .all(a.id as string) as Array<{ step_order: number; instruction: string; achievement_ids: string }>;
+          for (const sub of subs) {
+            db.prepare(
+              'INSERT INTO activity_substeps (id, activity_id, step_order, instruction, achievement_ids) VALUES (?, ?, ?, ?, ?)'
+            ).run(crypto.randomUUID(), newActId, sub.step_order, sub.instruction, sub.achievement_ids);
+          }
+
           const warns = db
             .prepare('SELECT * FROM activity_warnings WHERE activity_id = ?')
             .all(a.id as string) as Array<Record<string, SQLInputValue>>;
