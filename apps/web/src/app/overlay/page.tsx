@@ -33,8 +33,10 @@ export default function OverlayPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const loadActiveRoute = useCallback(async () => {
-    if (!token) return;
-    const listRes = await apiFetch<{ routes: RouteSummary[] }>('/me/routes', { token });
+    const activeToken =
+      token ?? (typeof window !== 'undefined' ? localStorage.getItem('logroteca_token') : null);
+    if (!activeToken) return;
+    const listRes = await apiFetch<{ routes: RouteSummary[] }>('/me/routes', { token: activeToken });
     if (listRes.routes.length === 0) {
       setRoute(null);
       setSteps([]);
@@ -42,7 +44,9 @@ export default function OverlayPage() {
     }
     const latest = listRes.routes[0];
     setRoute(latest);
-    const detailRes = await apiFetch<{ steps: RouteStep[] }>(`/me/routes/${latest.id}`, { token });
+    const detailRes = await apiFetch<{ steps: RouteStep[] }>(`/me/routes/${latest.id}`, {
+      token: activeToken,
+    });
     setSteps(detailRes.steps);
   }, [token]);
 
@@ -50,14 +54,30 @@ export default function OverlayPage() {
     loadActiveRoute().catch(() => {});
   }, [loadActiveRoute]);
 
+  useEffect(() => {
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        loadActiveRoute().catch(() => {});
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
+  }, [loadActiveRoute]);
+
   const handleQuickSync = useCallback(async () => {
-    if (!token || syncing) return;
+    const activeToken =
+      token ?? (typeof window !== 'undefined' ? localStorage.getItem('logroteca_token') : null);
+    if (!activeToken || syncing) return;
     setSyncing(true);
     setNotice(null);
     try {
       const res = await apiFetch<{ importedCount: number }>('/me/steam/sync', {
         method: 'POST',
-        token,
+        token: activeToken,
         body: route ? { gameId: route.game_id } : {},
       });
       setNotice(`Steam: +${res.importedCount} logro(s)`);
@@ -71,21 +91,23 @@ export default function OverlayPage() {
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) return;
-    let unlisten: (() => void) | undefined;
+    let unlistenSync: (() => void) | undefined;
+    let unlistenRefresh: (() => void) | undefined;
     import('@tauri-apps/api/event')
-      .then(({ listen }) =>
-        listen('logroteca:quick-sync', () => {
+      .then(async ({ listen }) => {
+        unlistenSync = await listen('logroteca:quick-sync', () => {
           handleQuickSync();
-        })
-      )
-      .then((fn) => {
-        unlisten = fn;
+        });
+        unlistenRefresh = await listen('logroteca:overlay-refresh', () => {
+          loadActiveRoute().catch(() => {});
+        });
       })
       .catch(() => {});
     return () => {
-      if (unlisten) unlisten();
+      if (unlistenSync) unlistenSync();
+      if (unlistenRefresh) unlistenRefresh();
     };
-  }, [handleQuickSync]);
+  }, [handleQuickSync, loadActiveRoute]);
 
   const handleHide = async () => {
     try {
@@ -102,12 +124,14 @@ export default function OverlayPage() {
     null;
 
   const handleCompleteCurrent = async () => {
-    if (!token || !route || !currentStep || completing) return;
+    const activeToken =
+      token ?? (typeof window !== 'undefined' ? localStorage.getItem('logroteca_token') : null);
+    if (!activeToken || !route || !currentStep || completing) return;
     setCompleting(true);
     try {
       await apiFetch(`/me/routes/${route.id}/steps/${currentStep.id}`, {
         method: 'PATCH',
-        token,
+        token: activeToken,
         body: { status: 'completed' },
       });
       await loadActiveRoute();

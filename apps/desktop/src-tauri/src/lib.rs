@@ -15,6 +15,7 @@ fn toggle_overlay(app: tauri::AppHandle) -> Result<bool, String> {
         } else {
             win.show().map_err(|e| e.to_string())?;
             let _ = win.set_focus();
+            let _ = app.emit("logroteca:overlay-refresh", ());
             Ok(true)
         }
     } else {
@@ -45,6 +46,7 @@ pub fn run() {
                                 } else {
                                     let _ = win.show();
                                     let _ = win.set_focus();
+                                    let _ = app.emit("logroteca:overlay-refresh", ());
                                 }
                             }
                         } else if shortcut == &sync_shortcut {

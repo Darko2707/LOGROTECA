@@ -54,6 +54,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem('logroteca_token');
       })
       .finally(() => setLoading(false));
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === 'logroteca_token') {
+        const nextToken = e.newValue;
+        if (!nextToken) {
+          setToken(null);
+          setUser(null);
+        } else {
+          apiFetch<{ user: UserInfo; preferences?: { spoilerMode: SpoilerMode } }>('/me', {
+            token: nextToken,
+          })
+            .then((res) => {
+              setToken(nextToken);
+              setUser(res.user);
+              if (res.preferences?.spoilerMode) {
+                setSpoilerModeState(res.preferences.spoilerMode);
+              }
+            })
+            .catch(() => {});
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
   const loginWithToken = (newToken: string, newUser: UserInfo) => {

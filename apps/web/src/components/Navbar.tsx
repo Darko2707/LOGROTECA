@@ -269,11 +269,6 @@ export function Navbar() {
               {pwaNotice && (
                 <p style={{ fontSize: '0.82rem', color: '#86efac' }}>{pwaNotice}</p>
               )}
-              {!deferredPrompt && (
-                <p className="muted" style={{ fontSize: '0.82rem' }}>
-                  En iPhone (Safari) o Android sin aviso automático: toca <strong>Compartir</strong> (o el menú del navegador) → <strong>Agregar a pantalla de inicio</strong>.
-                </p>
-              )}
             </div>
           </div>
         </div>
