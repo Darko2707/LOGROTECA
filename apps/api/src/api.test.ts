@@ -65,7 +65,7 @@ describe('Logroteca API', async () => {
       headers: { authorization: `Bearer ${token}` },
       payload: {
         gameId: 'game-fnv',
-        targetAchievementIds: ['ach-fnv-A01'],
+        targetAchievementIds: ['ach-fnv-A04'],
         avoidSpoilers: true,
       },
     });
